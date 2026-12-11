@@ -12,6 +12,6 @@
   "tooltip.arsmeteorites.model0": "Модель: Полностью случайные метеориты",
   "tooltip.arsmeteorites.model1": "Модель: Фиксированные слои",
   "tooltip.arsmeteorites.model2": "Модель: Случайные слои",
-  "tooltip.arsmeteorites.model3": "Модель: Послойно-случайные метеориты"
+  "tooltip.arsmeteorites.model3": "Модель: Послойно-случайные метеориты",
   "tooltip.arsmeteorites.model4": "Модель: Случайные слои с ограничением по высоте"
 }

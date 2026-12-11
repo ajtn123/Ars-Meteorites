@@ -15,3 +15,13 @@
 - Some meteorites that are compatible with the original version have been added. And some meteorites that are linked with other modules.
 - I will also try to link with more modules to enrich the game experience.
 - If you want to add meteorites from certain modules, you can also propose it.
+
+## Minecraft 26.1.2 port
+
+Build this branch with Java 25 and Gradle Wrapper. Set `-Pars_nouveau_jar=/path/to/ars_nouveau.jar` to a built Ars Nouveau 26.1.2 JAR. In a GTOCEuM checkout the build also discovers the sibling Ars Nouveau GTO Edition build. The binary and matching source JARs are written to `build/libs`.
+
+Meteorite datapacks still use `data/<namespace>/meteorite_recipes/*.json`. Built-in palettes, datapack palettes, and programmatic registrations share the server registry. The server sends its active recipes to JEI on join and datapack reload. The 26.1.2 build includes the JEI integration.
+
+Both ritual modes draw Source through Ars Nouveau. Each shell waits until its Source cost is paid. A brazier stores the selected recipe, center, and progress so a chunk reload can resume the ritual. The Dark Rift protects its brazier while clearing the summoning space.
+
+[Third-party notices](THIRD-PARTY-NOTICES.md)

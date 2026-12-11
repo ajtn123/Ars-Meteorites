@@ -1,6 +1,7 @@
 {
   "pack": {
-    "description": "arsmeteorites resources",
-    "pack_format": 15
+    "description": "Ars Meteorites resources",
+    "min_format": [84, 0],
+    "max_format": [101, 1]
   }
 }

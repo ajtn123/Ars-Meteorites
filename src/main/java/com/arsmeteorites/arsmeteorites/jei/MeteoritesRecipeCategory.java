@@ -5,14 +5,16 @@ import com.arsmeteorites.arsmeteorites.common.RecipeRegistry;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 
 import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -20,7 +22,7 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import org.jetbrains.annotations.NotNull;
 
@@ -40,7 +42,7 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
     }
 
     @Override
-    public @NotNull RecipeType<RecipeRegistry.MeteoriteType> getRecipeType() {
+    public @NotNull IRecipeType<RecipeRegistry.MeteoriteType> getRecipeType() {
         return MeteoritesJeiPlugin.METEORITES_RECIPE_TYPE;
     }
 
@@ -50,8 +52,13 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
     }
 
     @Override
-    public IDrawable getBackground() {
-        return background;
+    public int getWidth() {
+        return background.getWidth();
+    }
+
+    @Override
+    public int getHeight() {
+        return background.getHeight();
     }
 
     @Override
@@ -61,17 +68,13 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
 
     @Override
     public void draw(RecipeRegistry.MeteoriteType recipe, @NotNull IRecipeSlotsView recipeSlotsView,
-                     GuiGraphics guiGraphics, double mouseX, double mouseY) {
+                     GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
         Component costText = Component.translatable("jei.arsmeteorites.source_cost", recipe.source());
-        guiGraphics.drawString(font, costText, 20, background.getHeight() - 12, 0xFFFFFF, false);
+        guiGraphics.text(font, costText, 20, background.getHeight() - 12, 0xFFFFFFFF, false);
 
-        ResourceLocation bigTexture = ResourceLocation.fromNamespaceAndPath(ArsMeteorites.MOD_ID,
+        Identifier bigTexture = Identifier.fromNamespaceAndPath(ArsMeteorites.MOD_ID,
                 "textures/gui/direction.png");
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(2, 2, 0);
-        guiGraphics.pose().scale(0.33f, 0.33f, 1.0f);
-        guiGraphics.blit(bigTexture, 0, 0, 0, 0, 48, 48, 48, 48);
-        guiGraphics.pose().popPose();
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, bigTexture, 2, 2, 0, 0, 16, 16, 48, 48, 48, 48);
     }
 
     @Override
@@ -121,13 +124,13 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
 
                 if (meteorites[itemIndex] instanceof LiquidBlock fluidBlock) {
                     builder.addSlot(RecipeIngredientRole.OUTPUT, x, y)
-                            .addFluidStack(fluidBlock.fluid)
+                            .addFluidStack(fluidBlock.defaultBlockState().getFluidState().getType())
                             .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip.add(
                                     Component.translatable("tooltip.arsmeteorites.probability",
                                             probabilities[itemIndex])));
                 } else {
                     builder.addSlot(RecipeIngredientRole.OUTPUT, x, y)
-                            .addItemStack(new ItemStack(meteorites[itemIndex]))
+                            .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(meteorites[itemIndex]))
                             .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip.add(
                                     Component.translatable("tooltip.arsmeteorites.probability",
                                             probabilities[itemIndex])));
@@ -139,24 +142,24 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
         }
 
         builder.addSlot(RecipeIngredientRole.RENDER_ONLY, 2, backgroundHeight - 18)
-                .addItemStack(new ItemStack(BlockRegistry.RITUAL_BLOCK.asItem()))
+                .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(BlockRegistry.RITUAL_BLOCK.asItem()))
                 .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip
                         .add(Component.translatable("tooltip.arsmeteorites.explode")));
 
-        builder.addSlot(RecipeIngredientRole.CATALYST, 2, backgroundHeight - 34)
-                .addItemStack(new ItemStack(ArsMeteorites.getItem(ArsMeteorites.MOD_ID, "ritual_conjure_meteorites")))
+        builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 2, backgroundHeight - 34)
+                .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(ArsMeteorites.getItem(ArsMeteorites.MOD_ID, "ritual_conjure_meteorites")))
                 .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip
                         .add(Component.translatable("tooltip.arsmeteorites.model" + recipe.model())));
 
-        if (recipe.input() != null) {
+        if (recipe.input() != net.minecraft.world.item.Items.AIR) {
             builder.addSlot(RecipeIngredientRole.INPUT, 2, backgroundHeight - 50)
-                    .addItemStack(new ItemStack(recipe.input()))
+                    .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(recipe.input()))
                     .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip
                             .add(Component.translatable("tooltip.arsmeteorites.input")));
         }
 
-        builder.addSlot(RecipeIngredientRole.CATALYST, 18, backgroundHeight - 34)
-                .addItemStack(new ItemStack(recipe.consumeitem()))
+        builder.addSlot(RecipeIngredientRole.INPUT, 18, backgroundHeight - 34)
+                .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(recipe.consumeitem()))
                 .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip
                         .add(Component.translatable("tooltip.arsmeteorites.source_gem")));
     }

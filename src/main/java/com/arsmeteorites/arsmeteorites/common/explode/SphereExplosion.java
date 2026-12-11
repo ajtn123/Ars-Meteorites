@@ -1,11 +1,12 @@
 package com.arsmeteorites.arsmeteorites.common.explode;
 
+import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -17,22 +18,21 @@ import java.util.List;
 public final class SphereExplosion {
 
     private final BlockPos center;
-    private final Level level;
+    private final ServerLevel level;
     private final int radius;
+    private int nextLayer;
 
-    private SphereExplosion(BlockPos center, Level level, int radius) {
+    private SphereExplosion(BlockPos center, ServerLevel level, int radius) {
         this.center = center;
         this.level = level;
         this.radius = radius;
+        this.nextLayer = Math.min(radius, 20);
         int x = center.getX();
         int y = center.getY();
         int z = center.getZ();
 
-        if (this.level.isClientSide) {
-            float soundPitch = (1.0f + (this.level.random.nextFloat() - this.level.random.nextFloat()) * 0.2f) * 0.7f;
-            this.level.playLocalSound(x, y, z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 4.0f,
-                    soundPitch, false);
-        }
+        float soundPitch = (1.0f + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.2f) * 0.7f;
+        level.playSound(null, center, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 4.0f, soundPitch);
 
         this.level.gameEvent(null, GameEvent.EXPLODE, new Vec3(x, y, z));
         float f2 = this.radius * 2.0f;
@@ -54,9 +54,9 @@ public final class SphereExplosion {
                 continue;
             }
 
-            double knockbackFactor = 1.0 - distanceToSqr * f2Inverse;
+            double knockbackFactor = 1.0 - Math.sqrt(distanceToSqr) * f2Inverse;
             int damage = (int) ((knockbackFactor * knockbackFactor + knockbackFactor) / 2.0 * 7.0 * f2 + 1.0);
-            entity.hurt(entity.damageSources().genericKill(), damage);
+            entity.hurtServer(level, entity.damageSources().genericKill(), damage);
             Vec3 direction = new Vec3(
                     (entity.getX() - x),
                     (entity.getY() - y),
@@ -64,16 +64,11 @@ public final class SphereExplosion {
 
             entity.setDeltaMovement(entity.getDeltaMovement().add(direction));
         }
-        level.addFreshEntity(new TaskEntity(level, center, this::breakBlocksInExplosionArea));
     }
 
-    private void breakBlocksInExplosionArea(Entity entity) {
-        int currentLayer = Math.min(radius, 19) + entity.tickCount;
-        if (currentLayer > radius) {
-            entity.discard();
-            return;
-        }
-
+    public boolean advance() {
+        if (nextLayer > radius) return true;
+        int currentLayer = nextLayer++;
         int surfaceLayerEnd = currentLayer + 1;
         int surfaceLayerEndSquared = surfaceLayerEnd * surfaceLayerEnd;
         int surfaceLayerStartSquared = currentLayer > 20 ? (currentLayer - 1) * (currentLayer - 1) : 0;
@@ -89,14 +84,16 @@ public final class SphereExplosion {
                         continue;
                     BlockPos pos = center.offset(x, y, z);
                     BlockState state = level.getBlockState(pos);
-                    if (state.isAir() || (state.getBlock() == Blocks.BEDROCK)) continue;
+                    if (state.isAir() || state.is(Blocks.BEDROCK) || state.is(Blocks.REINFORCED_DEEPSLATE)
+                            || state.is(Blocks.END_PORTAL_FRAME) || state.is(BlockRegistry.RITUAL_BLOCK.get())) continue;
                     level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
                 }
             }
         }
+        return nextLayer > radius;
     }
 
-    public static void explosion(BlockPos center, Level level, int radius) {
-        new SphereExplosion(center, level, radius);
+    public static SphereExplosion explosion(BlockPos center, ServerLevel level, int radius) {
+        return new SphereExplosion(center, level, radius);
     }
 }

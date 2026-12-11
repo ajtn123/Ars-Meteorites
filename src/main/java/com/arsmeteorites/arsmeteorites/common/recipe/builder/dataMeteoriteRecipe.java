@@ -30,6 +30,8 @@ public record dataMeteoriteRecipe(
 
         for (int i = 0; i < meteoritesArray.size(); i++) {
             blockIds[i] = meteoritesArray.get(i).getAsString();
+        }
+        for (int i = 0; i < weightsArray.size(); i++) {
             weights[i] = weightsArray.get(i).getAsInt();
         }
 

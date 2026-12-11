@@ -1,58 +1,61 @@
 package com.arsmeteorites.arsmeteorites.common.recipe.builder;
 
 import com.arsmeteorites.arsmeteorites.ArsMeteorites;
+import com.arsmeteorites.arsmeteorites.MeteoriteRitualConfig;
 import com.arsmeteorites.arsmeteorites.common.RecipeRegistry;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.hollingsworth.arsnouveau.setup.registry.ItemsRegistry;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.IntStream;
 
-public class MeteoriteRegistryHelper extends SimpleJsonResourceReloadListener {
+public class MeteoriteRegistryHelper extends SimplePreparableReloadListener<Map<Identifier, JsonElement>> {
 
-    private static final Gson GSON = new Gson();
+    private static final FileToIdConverter RECIPE_FILES = FileToIdConverter.json("meteorite_recipes");
 
-    public MeteoriteRegistryHelper() {
-        super(GSON, "meteorite_recipes");
+    @Override
+    protected Map<Identifier, JsonElement> prepare(ResourceManager manager, ProfilerFiller profiler) {
+        Map<Identifier, JsonElement> entries = new TreeMap<>();
+        if (MeteoriteRitualConfig.ENABLE_DTAT_RECIPE.get()) {
+            RECIPE_FILES.listMatchingResources(manager).forEach((path, resource) -> {
+                try (var reader = resource.openAsReader()) {
+                    entries.put(RECIPE_FILES.fileToId(path), JsonParser.parseReader(reader));
+                } catch (IOException | RuntimeException exception) {
+                    ArsMeteorites.LOGGER.error("Could not read meteorite recipe {}", path, exception);
+                }
+            });
+        }
+        return entries;
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> entries, @NotNull ResourceManager manager,
+    protected void apply(Map<Identifier, JsonElement> entries, @NotNull ResourceManager manager,
                          @NotNull ProfilerFiller profiler) {
-        for (Map.Entry<ResourceLocation, JsonElement> entry : entries.entrySet()) {
-            ResourceLocation recipeId = entry.getKey();
-            JsonObject json = entry.getValue().getAsJsonObject();
-
+        RecipeRegistry.reloadRecipes(() -> entries.forEach((id, json) -> {
             try {
-                dataMeteoriteRecipe recipe = dataMeteoriteRecipe.fromJson(json);
-                registerMeteoriteType(
-                        recipe.inputItemId(),
-                        recipe.source(),
-                        recipe.model(),
-                        recipe.catalysts(),
-                        recipe.meteoriteBlockIds(),
-                        recipe.weights(),
-                        recipe.layer());
-            } catch (Exception e) {
-                ArsMeteorites.LOGGER.error("Failed to load recipe {}", recipeId);
+                dataMeteoriteRecipe recipe = dataMeteoriteRecipe.fromJson(json.getAsJsonObject());
+                registerMeteoriteType(recipe.inputItemId(), recipe.source(), recipe.model(), recipe.catalysts(),
+                        recipe.meteoriteBlockIds(), recipe.weights(), recipe.layer());
+            } catch (RuntimeException exception) {
+                ArsMeteorites.LOGGER.error("Failed to load meteorite recipe {}", id, exception);
             }
-        }
-
-        ArsMeteorites.LOGGER.info("{} meteorite recipes loaded via data pack", entries.size());
+        }));
+        ArsMeteorites.LOGGER.info("Loaded {} meteorite recipes", RecipeRegistry.getAllTypes().size());
     }
 
     public static void registerMeteoriteType(String inputItemId, double source, int model, String catalyst,
@@ -81,7 +84,7 @@ public class MeteoriteRegistryHelper extends SimpleJsonResourceReloadListener {
         Block[] blocks = new Block[blockIds.length];
         for (int i = 0; i < blockIds.length; i++) {
             blocks[i] = ArsMeteorites.getBlock(blockIds[i]);
-            if (blocks[i] == Blocks.BARRIER) {
+            if (blocks[i] == null) {
                 ArsMeteorites.LOGGER.error("Unable to register meteorite type {}: block {} does not exist",
                         normalizedId, blockIds[i]);
                 return;
@@ -120,28 +123,35 @@ public class MeteoriteRegistryHelper extends SimpleJsonResourceReloadListener {
 
     public static void registerMeteoriteType(String id, Item input, double source, int model, Item catalysts,
                                              Block[] meteorites, int[] weights, int[] layer) {
-        if (weights.length != meteorites.length) {
-            ArsMeteorites.LOGGER.error("Unable to register meteorite type {}: weight array length mismatch", id);
+        if (input == null || catalysts == null || !Double.isFinite(source) || source < 0
+                || model < 0 || model > 4 || weights.length == 0 || weights.length != meteorites.length
+                || Arrays.stream(meteorites).anyMatch(java.util.Objects::isNull)
+                || Arrays.stream(weights).anyMatch(weight -> weight < 0)) {
+            ArsMeteorites.LOGGER.error("Invalid meteorite recipe {}", id);
             return;
         }
 
-        int totalWeight = 0;
-        for (int weight : weights) totalWeight += weight;
+        long weightSum = Arrays.stream(weights).asLongStream().sum();
+        if (weightSum <= 0 || weightSum > Integer.MAX_VALUE) {
+            ArsMeteorites.LOGGER.error("Invalid total weight for meteorite recipe {}", id);
+            return;
+        }
+        int totalWeight = (int) weightSum;
 
         int[] newLayer;
         if (model == 3 || model == 4) {
-            if (layer.length % 2 != 0) {
+            if (layer.length == 0 || layer.length % 2 != 0
+                    || Arrays.stream(layer).anyMatch(value -> value <= 0)) {
                 ArsMeteorites.LOGGER.error("Unable to register meteorite type {}: wrong level parameter", id);
                 return;
             }
 
             int TotalLayers = layer.length / 2;
 
-            int m = meteorites.length;
-            for (int i = 0; i < TotalLayers; i++) m -= layer[i];
-            if (m < 0) {
+            if (Arrays.stream(layer, 0, TotalLayers).asLongStream().sum() > meteorites.length
+                    || Arrays.stream(layer, TotalLayers, layer.length).asLongStream().sum() > Integer.MAX_VALUE) {
                 ArsMeteorites.LOGGER.error(
-                        "Unable to register meteorite type {}: the number of blocks in the layer is greater than the total number of blocks",
+                        "Invalid layer sizes or layer weights for meteorite recipe {}",
                         id);
                 return;
             }
@@ -153,6 +163,10 @@ public class MeteoriteRegistryHelper extends SimpleJsonResourceReloadListener {
             int k = 0;
             for (int i = 0; i < TotalLayers; i++) {
                 for (int j = 0; j < layer[i]; j++) TotalMeteoritesWeights[i] += weights[k + j];
+                if (TotalMeteoritesWeights[i] == 0) {
+                    ArsMeteorites.LOGGER.error("Empty weighted layer for meteorite recipe {}", id);
+                    return;
+                }
                 k += layer[i];
             }
 
@@ -174,7 +188,7 @@ public class MeteoriteRegistryHelper extends SimpleJsonResourceReloadListener {
 
     public static String generateNormalizedId(Item item) {
         if (item != null) {
-            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
+            Identifier itemId = BuiltInRegistries.ITEM.getKey(item);
             return itemId.getNamespace() + "-" + itemId.getPath();
         } else {
             return "default";

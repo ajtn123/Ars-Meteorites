@@ -1,12 +1,12 @@
 package com.arsmeteorites.arsmeteorites;
 
 import com.arsmeteorites.arsmeteorites.common.ConjureMeteoritesRitual;
-import com.arsmeteorites.arsmeteorites.common.explode.EntityRegistry;
+import com.arsmeteorites.arsmeteorites.common.MeteoriteRecipeSync;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -30,7 +30,7 @@ public class ArsMeteorites {
 
         APIRegistry.registerRitual(new ConjureMeteoritesRitual());
 
-        EntityRegistry.init();
+        modEventBus.addListener(MeteoriteRecipeSync::register);
     }
 
     public static boolean isModLoaded(String modId) {
@@ -38,21 +38,19 @@ public class ArsMeteorites {
     }
 
     public static Item getItem(String s) {
-        return getItem(ResourceLocation.parse(s));
+        return getItem(Identifier.parse(s));
     }
 
     public static Item getItem(String mod, String name) {
-        return getItem(ResourceLocation.fromNamespaceAndPath(mod, name));
+        return getItem(Identifier.fromNamespaceAndPath(mod, name));
     }
 
-    public static Item getItem(ResourceLocation id) {
-        Item i = BuiltInRegistries.ITEM.get(id);
-        if (i == Items.AIR) return Items.BARRIER;
-        return i;
+    public static Item getItem(Identifier id) {
+        return BuiltInRegistries.ITEM.get(id).map(Holder::value).orElse(null);
     }
 
     public static Block getBlock(String s) {
-        ResourceLocation id = ResourceLocation.parse(s);
-        return BuiltInRegistries.BLOCK.get(id);
+        Identifier id = Identifier.parse(s);
+        return BuiltInRegistries.BLOCK.get(id).map(Holder::value).orElse(null);
     }
 }

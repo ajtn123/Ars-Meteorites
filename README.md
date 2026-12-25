@@ -9,7 +9,7 @@ An [Ars Nouveau](https://github.com/baileyholl/Ars-Nouveau) add-on that lets you
 ## Licensing & Credits
 
 * [Ars Meteorites](https://github.com/wanggugu197/Ars-Meteorites) by maple197 and contributors
-  - [![License](https://img.shields.io/badge/License-LGPLv3-blue.svg?style=flat-square)](COPYING.LESSER)
+  - [![License](https://img.shields.io/badge/License-LGPLv3-blue.svg)](COPYING.LESSER)
   - [GPLv3 terms](COPYING) and [notices](NOTICE.md)
 
 Thanks to all of the [contributors](https://github.com/wanggugu197/Ars-Meteorites/graphs/contributors)!

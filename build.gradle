@@ -4,38 +4,59 @@ plugins {
 }
 
 group = 'com.arsmeteorites'
-version = '1.2.0+mc26.1.2'
-base.archivesName = 'arsmeteorites-26.1.2'
+version = mod_version
+base.archivesName = "arsmeteorites-${minecraft_version}"
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
     withSourcesJar()
 }
 
-def arsJar = providers.gradleProperty('ars_nouveau_jar').orElse(providers.environmentVariable('ARS_NOUVEAU_JAR'))
-if (!arsJar.isPresent()) {
-    def arsPath = 'ars-nouveau/build/libs/ars_nouveau-26.1.2-5.4.1+mc26.1.2-gto.jar'
-    def localBuild = [file("../$arsPath"), file("../../mods/$arsPath")].find { it.isFile() }
-    if (localBuild != null) {
-        arsJar = providers.provider { localBuild.absolutePath }
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://www.cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+    maven {
+        url = 'https://maven.blamejared.com/'
+        content { includeGroup 'mezz.jei' }
     }
 }
-if (!arsJar.isPresent() || !file(arsJar.get()).isFile()) {
-    throw new GradleException('Set -Pars_nouveau_jar to a built Ars Nouveau 26.1.2 JAR.')
+
+// Ars Nouveau has no published build for this version. Use the fork checked out next to this project, or another JAR.
+def arsNouveau = file(providers.gradleProperty('ars_nouveau_jar')
+        .orElse(providers.environmentVariable('ARS_NOUVEAU_JAR'))
+        .getOrElse("../ars-nouveau/build/libs/ars_nouveau-${minecraft_version}-${ars_nouveau_version}.jar"))
+if (!arsNouveau.isFile()) {
+    throw new GradleException("Missing ${arsNouveau}. Build Ars Nouveau there, or pass its JAR with -Pars_nouveau_jar.")
 }
+
+dependencies {
+    implementation files(arsNouveau)
+    implementation 'curse.maven:geckolib-388172:9770647' // 5.5.3
+    runtimeOnly 'curse.maven:curios-309927:8463519' // 15.0.0
+    compileOnly 'mezz.jei:jei-26.1.2-neoforge-api:29.54.0.123'
+    compileOnly 'org.jetbrains:annotations:26.0.2'
+}
+
+// EMI has no build for this version.
+sourceSets.main.java.exclude 'com/arsmeteorites/arsmeteorites/emi/**'
 
 neoForge {
     version = neo_version
+
     mods {
-        arsmeteorites {
-            sourceSet sourceSets.main
-        }
+        arsmeteorites { sourceSet sourceSets.main }
     }
+
     runs {
         configureEach {
-            gameDirectory = file("runs/${name}")
+            gameDirectory = file("run/${name}")
         }
-        client { client() }
+        client {
+            client()
+        }
         server {
             server()
             programArgument '--nogui'
@@ -43,39 +64,20 @@ neoForge {
     }
 }
 
-repositories {
-    mavenCentral()
-    maven { url = uri('https://cursemaven.com'); content { includeGroup 'curse.maven' } }
-    maven { url = uri('https://api.modrinth.com/maven'); content { includeGroup 'maven.modrinth' } }
-    maven { url = uri('https://maven.blamejared.com/'); content { includeGroup 'mezz.jei' } }
+tasks.named('downloadAssets') {
+    // ModDevGradle defaults this tool to Java 21. Use the project's JDK.
+    javaExecutable = javaToolchains.launcherFor(java.toolchain).map { it.executablePath.toString() }
 }
-
-dependencies {
-    implementation files(arsJar.get())
-    compileOnly 'org.jetbrains:annotations:26.0.2'
-    implementation 'curse.maven:geckolib-388172:9770647'
-    runtimeOnly 'curse.maven:curios-309927:8463519'
-    compileOnly 'mezz.jei:jei-26.1.2-neoforge-api:29.54.0.123'
-}
-
-sourceSets.main.java.exclude 'com/arsmeteorites/arsmeteorites/emi/**'
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-def licenseNotices = copySpec {
-    from(files('COPYING', 'COPYING.LESSER', 'THIRD-PARTY-NOTICES.md')) { into 'META-INF' }
+tasks.withType(Jar).configureEach {
+    from(['COPYING', 'COPYING.LESSER', 'THIRD-PARTY-NOTICES.md']) { into 'META-INF' }
 }
 
-tasks.named('processResources') {
-    with(licenseNotices)
-}
-
-tasks.named('sourcesJar') {
-    with(licenseNotices)
-}
-
-tasks.named('jar') {
-    manifest.attributes('Implementation-Version': project.version)
+tasks.named('jar', Jar) {
+    // neoforge.mods.toml takes the version from here.
+    manifest.attributes 'Implementation-Version': project.version
 }

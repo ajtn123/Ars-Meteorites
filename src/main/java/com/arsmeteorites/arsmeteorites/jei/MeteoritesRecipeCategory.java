@@ -69,7 +69,9 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
     @Override
     public void draw(RecipeRegistry.MeteoriteType recipe, @NotNull IRecipeSlotsView recipeSlotsView,
                      GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
-        Component costText = Component.translatable("jei.arsmeteorites.source_cost", recipe.source());
+        String price = recipe.source() == (long) recipe.source() ? Long.toString((long) recipe.source()) :
+                Double.toString(recipe.source());
+        Component costText = Component.translatable("jei.arsmeteorites.source_cost", price);
         guiGraphics.text(font, costText, 20, background.getHeight() - 12, 0xFFFFFFFF, false);
 
         Identifier bigTexture = Identifier.fromNamespaceAndPath(ArsMeteorites.MOD_ID,
@@ -141,10 +143,23 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
             currentCircle++;
         }
 
+        if (recipe.survey() != null) {
+            var record = recipe.surveyRecord();
+            var requirement = Component.translatable("tooltip.arsmeteorites.survey", recipe.survey().toString());
+            builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 112, 2)
+                    .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(BlockRegistry.ARCANE_PEDESTAL.asItem()))
+                    .addRichTooltipCallback((view, tip) -> tip.add(requirement));
+            if (!record.isEmpty()) {
+                builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 132, 2)
+                        .addIngredient(VanillaTypes.ITEM_STACK, record)
+                        .addRichTooltipCallback((view, tip) -> tip.add(requirement));
+            }
+        }
+
         builder.addSlot(RecipeIngredientRole.RENDER_ONLY, 2, backgroundHeight - 18)
                 .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(BlockRegistry.RITUAL_BLOCK.asItem()))
                 .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip
-                        .add(Component.translatable("tooltip.arsmeteorites.explode")));
+                        .add(Component.translatable("tooltip.arsmeteorites.placement")));
 
         builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 2, backgroundHeight - 34)
                 .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(ArsMeteorites.getItem(ArsMeteorites.MOD_ID, "ritual_conjure_meteorites")))

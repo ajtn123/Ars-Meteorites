@@ -20,7 +20,7 @@ public record MeteoriteRecipeSync(List<MeteoriteType> recipes) implements Custom
             StreamCodec.ofMember(MeteoriteRecipeSync::write, MeteoriteRecipeSync::read);
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, CODEC,
+        event.registrar("2").playToClient(TYPE, CODEC,
                 (packet, context) -> RecipeRegistry.setClientRecipes(packet.recipes()));
     }
 
@@ -41,6 +41,8 @@ public record MeteoriteRecipeSync(List<MeteoriteType> recipes) implements Custom
             out.writeVarIntArray(recipe.weights());
             out.writeVarInt(recipe.totalWeight());
             out.writeVarIntArray(recipe.layer());
+            out.writeBoolean(recipe.survey() != null);
+            if (recipe.survey() != null) out.writeIdentifier(recipe.survey());
         });
     }
 
@@ -54,7 +56,8 @@ public record MeteoriteRecipeSync(List<MeteoriteType> recipes) implements Custom
             var blocks = in.readCollection(ArrayList::new, sourceBuffer ->
                     BuiltInRegistries.BLOCK.getValue(sourceBuffer.readIdentifier()));
             return new MeteoriteType(id, input, source, model, catalyst, blocks.toArray(Block[]::new),
-                    in.readVarIntArray(), in.readVarInt(), in.readVarIntArray());
+                    in.readVarIntArray(), in.readVarInt(), in.readVarIntArray(),
+                    in.readBoolean() ? in.readIdentifier() : null);
         });
         return new MeteoriteRecipeSync(recipes);
     }

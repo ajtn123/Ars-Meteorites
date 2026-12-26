@@ -1,6 +1,8 @@
 package com.arsmeteorites.arsmeteorites.common.recipe.builder;
 
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
+import org.jetbrains.annotations.Nullable;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -12,7 +14,8 @@ public record dataMeteoriteRecipe(
                                   String catalysts,
                                   String[] meteoriteBlockIds,
                                   int[] weights,
-                                  int[] layer) {
+                                  int[] layer,
+                                  @Nullable Identifier survey) {
 
     public static dataMeteoriteRecipe fromJson(JsonObject json) {
         String inputItemId = GsonHelper.getAsString(json, "input");
@@ -43,6 +46,7 @@ public record dataMeteoriteRecipe(
             for (int i = 0; i < layerArray.size(); i++) layer[i] = layerArray.get(i).getAsInt();
         } else layer = new int[0];
 
-        return new dataMeteoriteRecipe(inputItemId, source, model, catalysts, blockIds, weights, layer);
+        Identifier survey = json.has("survey") ? Identifier.parse(GsonHelper.getAsString(json, "survey")) : null;
+        return new dataMeteoriteRecipe(inputItemId, source, model, catalysts, blockIds, weights, layer, survey);
     }
 }

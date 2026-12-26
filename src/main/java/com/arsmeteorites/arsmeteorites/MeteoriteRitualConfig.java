@@ -23,12 +23,12 @@ public class MeteoriteRitualConfig {
         BUILDER.push("Meteorite Ritual Settings");
 
         BASE_RADIUS = BUILDER.comment("\nBase radius of the meteorite sphere\n陨石球基础半径")
-                .defineInRange("baseRadius", 7, 1, 500);
+                .defineInRange("baseRadius", 7, 1, 50);
 
         MAX_RADIUS = BUILDER.comment("\nMaximum possible radius of a meteorite ball\n陨石球最大可能半径")
-                .defineInRange("maxRadius", 30, 1, 500);
+                .defineInRange("maxRadius", 30, 1, 50);
 
-        METEORITR_WAY = BUILDER.comment("\ntrue--Call of the Dark Rift--陨石召唤\nfalse--Mark of the Falling Tower--坠星标位")
+        METEORITR_WAY = BUILDER.comment("\nDark Rift can replace ordinary rock or soil inside the paid sphere. Otherwise only air is filled.")
                 .define("MeteoriteWay", false);
 
         ENABLE_RECIPE = BUILDER.comment("\nEnables recipes defined by this mod\n启用此模组定义的配方")
@@ -42,8 +42,8 @@ public class MeteoriteRitualConfig {
                                 Enable data pack recipe loading
                                 启用数据包配方
 
-                                The module does not contain data pack recipes
-                                模组内不包含数据包配方
+                                Optional survey is the dimension ID for a reusable record on an adjacent Arcane Pedestal.
+                                可选的 survey 指定维度 ID。将该维度的记录置于相邻的奥术基座上，可重复使用。
                                 If you need it, please register it yourself and put it in meteorite_recipes under the mod
                                 如果你需要请自行注册并放于mod下meteorite_recipes中
                                 The data packet needs to contain the following five elements

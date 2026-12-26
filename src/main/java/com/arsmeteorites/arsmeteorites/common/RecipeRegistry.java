@@ -4,7 +4,10 @@ import com.arsmeteorites.arsmeteorites.ArsMeteorites;
 import com.arsmeteorites.arsmeteorites.MeteoriteRitualConfig;
 import com.arsmeteorites.arsmeteorites.common.recipe.builder.MeteoriteRegistryHelper;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -17,6 +20,7 @@ import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
 
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import javax.annotation.Nullable;
 
@@ -27,7 +31,34 @@ import static com.arsmeteorites.arsmeteorites.common.recipe.LinkageFormula.Linka
 public class RecipeRegistry {
 
     public record MeteoriteType(String id, Item input, double source, int model, Item consumeitem, Block[] meteorites,
-                                int[] weights, int totalWeight, int[] layer) {}
+                                int[] weights, int totalWeight, int[] layer, @Nullable Identifier survey) {
+        public ItemStack surveyRecord() {
+            return survey == null ? ItemStack.EMPTY : surveyProvider.apply(survey);
+        }
+    }
+
+    // The host pack knows its own record components. Missing integration must never unlock a surveyed recipe.
+    private static volatile Function<Identifier, ItemStack> surveyProvider = dimension -> ItemStack.EMPTY;
+
+    public static void setSurveyProvider(Function<Identifier, ItemStack> provider) {
+        surveyProvider = Objects.requireNonNull(provider);
+    }
+
+    @FunctionalInterface
+    public interface PlacementPolicy {
+        boolean allowed(ServerLevel level, BlockPos brazier, BlockPos target, @Nullable UUID initiator);
+    }
+
+    private static volatile PlacementPolicy policy = (level, brazier, target, initiator) -> true;
+
+    public static void setPlacementPolicy(PlacementPolicy placement) {
+        policy = Objects.requireNonNull(placement);
+    }
+
+    static boolean mayPlace(ServerLevel level, BlockPos brazier, BlockPos target, @Nullable UUID initiator) {
+        return level.isInWorldBounds(target) && level.getWorldBorder().isWithinBounds(target) &&
+                policy.allowed(level, brazier, target, initiator);
+    }
 
     private static volatile Map<Item, MeteoriteType> serverRecipes = Map.of();
     private static final Map<Item, MeteoriteType> registeredRecipes = new LinkedHashMap<>();
@@ -41,7 +72,12 @@ public class RecipeRegistry {
 
     @Nullable
     public static MeteoriteType getTypeByInput(Item input) {
-        return serverRecipes.get(input);
+        return getTypeByInput(input, false);
+    }
+
+    @Nullable
+    public static MeteoriteType getTypeByInput(Item input, boolean client) {
+        return (client ? clientRecipes : serverRecipes).get(input);
     }
 
     public static boolean isItemCanConsume(Item targetItem) {
@@ -52,7 +88,11 @@ public class RecipeRegistry {
         var recipes = client ? clientRecipes : serverRecipes;
         return recipes.containsKey(targetItem) ||
                 recipes.values().stream().anyMatch(type -> targetItem.equals(type.consumeitem())) ||
-                targetItem == BlockRegistry.MENDOSTEEN_POD.get().asItem() ||
+                isOffsetPod(targetItem);
+    }
+
+    public static boolean isOffsetPod(Item targetItem) {
+        return targetItem == BlockRegistry.MENDOSTEEN_POD.get().asItem() ||
                 targetItem == BlockRegistry.BASTION_POD.get().asItem() ||
                 targetItem == BlockRegistry.FROSTAYA_POD.get().asItem() ||
                 targetItem == BlockRegistry.BOMBEGRANTE_POD.get().asItem();

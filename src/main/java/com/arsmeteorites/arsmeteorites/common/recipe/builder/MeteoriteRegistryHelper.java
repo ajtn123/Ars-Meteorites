@@ -17,6 +17,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.hollingsworth.arsnouveau.setup.registry.ItemsRegistry;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -50,7 +51,7 @@ public class MeteoriteRegistryHelper extends SimplePreparableReloadListener<Map<
             try {
                 dataMeteoriteRecipe recipe = dataMeteoriteRecipe.fromJson(json.getAsJsonObject());
                 registerMeteoriteType(recipe.inputItemId(), recipe.source(), recipe.model(), recipe.catalysts(),
-                        recipe.meteoriteBlockIds(), recipe.weights(), recipe.layer());
+                        recipe.meteoriteBlockIds(), recipe.weights(), recipe.layer(), recipe.survey());
             } catch (RuntimeException exception) {
                 ArsMeteorites.LOGGER.error("Failed to load meteorite recipe {}", id, exception);
             }
@@ -72,6 +73,11 @@ public class MeteoriteRegistryHelper extends SimplePreparableReloadListener<Map<
 
     public static void registerMeteoriteType(String inputItemId, double source, int model, String catalyst,
                                              String[] blockIds, int[] weights, int[] layer) {
+        registerMeteoriteType(inputItemId, source, model, catalyst, blockIds, weights, layer, null);
+    }
+
+    private static void registerMeteoriteType(String inputItemId, double source, int model, String catalyst,
+                                              String[] blockIds, int[] weights, int[] layer, @Nullable Identifier survey) {
         String normalizedId = generateNormalizedId(inputItemId);
 
         Item input = ArsMeteorites.getItem(inputItemId);
@@ -98,7 +104,7 @@ public class MeteoriteRegistryHelper extends SimplePreparableReloadListener<Map<
             return;
         }
 
-        registerMeteoriteType(normalizedId, input, source, model, catalysts, blocks, weights, layer);
+        registerMeteoriteType(normalizedId, input, source, model, catalysts, blocks, weights, layer, survey);
     }
 
     public static void registerMeteoriteType(Item input, double source, int model, Block[] meteorites, int[] weights) {
@@ -123,6 +129,11 @@ public class MeteoriteRegistryHelper extends SimplePreparableReloadListener<Map<
 
     public static void registerMeteoriteType(String id, Item input, double source, int model, Item catalysts,
                                              Block[] meteorites, int[] weights, int[] layer) {
+        registerMeteoriteType(id, input, source, model, catalysts, meteorites, weights, layer, null);
+    }
+
+    private static void registerMeteoriteType(String id, Item input, double source, int model, Item catalysts,
+                                              Block[] meteorites, int[] weights, int[] layer, @Nullable Identifier survey) {
         if (input == null || catalysts == null || !Double.isFinite(source) || source < 0
                 || model < 0 || model > 4 || weights.length == 0 || weights.length != meteorites.length
                 || Arrays.stream(meteorites).anyMatch(java.util.Objects::isNull)
@@ -176,7 +187,7 @@ public class MeteoriteRegistryHelper extends SimplePreparableReloadListener<Map<
         try {
             RecipeRegistry.registerMeteoriteType(
                     new RecipeRegistry.MeteoriteType(id, input, source, model, catalysts, meteorites, weights,
-                            totalWeight, newLayer));
+                            totalWeight, newLayer, survey));
         } catch (IllegalStateException e) {
             ArsMeteorites.LOGGER.error("Unable to register meteorite type {}", id);
         }

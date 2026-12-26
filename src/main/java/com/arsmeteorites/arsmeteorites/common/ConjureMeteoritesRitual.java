@@ -1,521 +1,264 @@
+// SPDX-License-Identifier: LGPL-3.0-only
 package com.arsmeteorites.arsmeteorites.common;
 
 import com.arsmeteorites.arsmeteorites.ArsMeteorites;
 import com.arsmeteorites.arsmeteorites.MeteoriteRitualConfig;
-import com.arsmeteorites.arsmeteorites.common.explode.SphereExplosion;
-
+import com.arsmeteorites.arsmeteorites.common.RecipeRegistry.MeteoriteType;
+import com.hollingsworth.arsnouveau.api.ritual.AbstractRitual;
+import com.hollingsworth.arsnouveau.api.util.SourceUtil;
+import com.hollingsworth.arsnouveau.client.particle.ParticleColor;
+import com.hollingsworth.arsnouveau.common.block.tile.ArcanePedestalTile;
+import com.hollingsworth.arsnouveau.common.block.tile.RitualBrazierTile;
+import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-
-import com.hollingsworth.arsnouveau.api.ritual.AbstractRitual;
-import com.hollingsworth.arsnouveau.api.util.SourceUtil;
-import com.hollingsworth.arsnouveau.client.particle.ParticleColor;
-import com.hollingsworth.arsnouveau.common.block.tile.RitualBrazierTile;
-import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.List;
+import java.util.Objects;
 
 public class ConjureMeteoritesRitual extends AbstractRitual {
+    private Identifier selector = Identifier.withDefaultNamespace("air");
+    private @Nullable Identifier survey;
+    private BlockPos center = BlockPos.ZERO;
+    private int targetRadius;
+    private int shell;
+    private int cursor;
+    private int shellBlock = -1;
+    // -1 starts a new shell. Zero means the whole shell was paid for, even across chunk unloads.
+    private long sourceDue = -1;
+    private RitualBrazierTile owner;
 
-    private int TargetRadius = 7;
-    private RecipeRegistry.MeteoriteType currentMeteoriteType;
-    private Identifier meteoriteInput = Identifier.withDefaultNamespace("air");
-
-    private int CurrentRadius = 0;
-    private long sourceCostNeeded = 0L;
-    private BlockPos center = new BlockPos(0, 0, 0);
-    private int checkTime = 0;
-    private boolean isCenterCheck = false;
-    private long destructionValue = 0L;
-    private SphereExplosion riftClearance;
-    private RitualBrazierTile brazierOwner;
-
-    private final int[] Number_of_blocks = {
-            1, 6, 26, 90, 134, 258, 410, 494, 690, 962,
-            1098, 1406, 1578, 2018, 2342, 2634, 2930, 3402, 3926, 4266,
-            4730, 5510, 5562, 6410, 6894, 7490, 8258, 8994, 9446, 9978,
-            11138, 11406, 12578, 13490, 13962, 15062, 15690, 16826, 17454, 18890,
-            19322, 20598, 21818, 22602, 23858, 25278, 25682, 26954, 28230, 29786,
-            30738, 32186, 33326, 34626, 36314, 36750, 38810, 40458, 40802, 43502,
-            44010, 46586, 47166, 49490, 50586, 51734, 54818, 54834, 57122, 59838,
-            60122, 62370, 63710, 66290, 68682, 69626, 71598, 73658, 75122, 77334,
-            78866, 82026, 82910, 86514, 87122, 89498, 92214, 94418, 95682, 97622,
-            101970, 102986, 104426, 108414, 109130, 112290, 114230, 116762, 119874, 122834,
-            123294, 126914, 130170, 131534, 134570, 138282, 138854, 142530, 145706, 146970,
-            151334, 152762, 156450, 159206, 162210, 165002, 167322, 171398, 172898, 176130,
-            178478, 183402, 185186, 189038, 191634, 195050, 199170, 198422, 204306, 208298,
-            210542, 214146, 216986, 221898, 224390, 226362, 229658, 235286, 237090, 241346,
-            243294, 250082, 250002, 255290, 258878, 262170, 267410, 269886, 272522, 277586,
-            281730, 282902, 287970, 292706, 297246, 299570, 303050, 307458, 311318, 317346,
-            318122, 323670, 328970, 332138, 334662, 342242, 343074, 347810, 352494, 355874,
-            362066, 366726, 368114, 374322, 377978, 383462, 386418, 392114, 393342, 401018,
-            405498, 410318, 412058, 420186, 423410, 427374, 433034, 436722, 443270, 445850,
-            450114, 454490, 462678, 464114, 471506, 475830, 480290, 486330, 487658, 495846,
-            499490, 506666, 509430, 515138, 521418, 524054, 533178, 536018, 538682, 546846,
-            552122, 556266, 560678, 569130, 573938, 577154, 582006, 590858, 592506, 603014,
-            602042, 611850, 617462, 621522, 627674, 634722, 638678, 642914, 651498, 656198,
-            663018, 667754, 671370, 680342, 686546, 689658, 696302, 704586, 706610, 712758,
-            722042, 727082, 733626, 740918, 743970, 753482, 755366, 762642, 771458, 775146,
-            780830, 789378, 795554, 800870, 805050, 818234, 818082, 826910, 832986, 840530,
-            844382, 855450, 857186, 864726, 873818, 878610, 888650, 890318, 897210, 909458,
-            913782, 915122, 928898, 934458, 939782, 945378, 952682, 964038, 963266, 977858,
-            979302, 989594, 996402, 1001714, 1011462, 1016834, 1025978, 1028286, 1038890, 1044690,
-            1054514, 1062182, 1065354, 1076354, 1085214, 1087658, 1096914, 1106594, 1110686, 1121130,
-            1125074, 1135494, 1138850, 1156122, 1153118, 1164650, 1175466, 1178474, 1191126, 1192274,
-            1204626, 1211630, 1219994, 1227714, 1233626, 1249206, 1246610, 1258754, 1266558, 1274690,
-            1280586, 1291502, 1298010, 1310642, 1314026, 1320270, 1332770, 1342554, 1345502, 1357794,
-            1365578, 1373210, 1375902, 1390130, 1399554, 1402622, 1415106, 1423826, 1429658, 1443078,
-            1446170, 1460706, 1464974, 1471082, 1485690, 1490630, 1502058, 1505714, 1514970, 1529126,
-            1535426, 1544874, 1548254, 1563426, 1572746, 1575282, 1591190, 1598138, 1604034, 1614542,
-            1620354, 1638338, 1636958, 1658106, 1656386, 1669290, 1683398, 1681698, 1699850, 1707902,
-            1717698, 1723178, 1730346, 1746566, 1753554, 1765610, 1768142, 1778394, 1796666, 1796454,
-            1810106, 1820466, 1824218, 1841174, 1848066, 1861058, 1868790, 1874474, 1886090, 1895802,
-            1911086, 1911642, 1927082, 1939038, 1942154, 1954322, 1966602, 1977638, 1981050, 2002586,
-            2000526, 2016290, 2030042, 2031822, 2046626, 2059314, 2065082, 2072598, 2084378, 2104154,
-            2103750, 2119394, 2127786, 2138402, 2147726, 2154786, 2172770, 2179998, 2185298, 2206146,
-            2208062, 2224514, 2230794, 2249666, 2249670, 2262986, 2280978, 2285150, 2295914, 2308842,
-            2313842, 2326998, 2337698, 2353434, 2362694, 2379434, 2372898, 2396018, 2408910, 2412578,
-            2428970, 2442774, 2445698, 2460474, 2468510, 2482938, 2497178, 2505602, 2517030, 2517914,
-            2547930, 2551598, 2559690, 2575850, 2581706, 2598270, 2603114, 2621322, 2630630, 2643770,
-            2650626, 2662526, 2677650, 2684978, 2702106, 2713070, 2721674, 2737554, 2742686, 2761362,
-            2770202, 2780274, 2794190, 2806610, 2815674, 2830430, 2841282, 2855474, 2857758, 2878490,
-            2887850, 2901858, 2916398, 2927850, 2937410, 2949326, 2961306, 2971826, 2987610, 3000782,
-            3013746, 3018242, 3038126, 3045978, 3065354, 3072186, 3082574, 3096354, 3113810, 3120374,
-            3132354, 3154802, 3151182, 3176282, 3185082, 3197066, 3216974, 3219930, 3237866, 3250758,
-    };
-
-    @Override
-    public void onStart(@Nullable Player player) {
-        super.onStart(player);
-        brazierOwner = tile;
-        Level world = getWorld();
-        if (world == null) return;
-        if (world.isClientSide()) return;
-
-        int minRadius = MeteoriteRitualConfig.BASE_RADIUS.get();
-        int maxRadius = MeteoriteRitualConfig.MAX_RADIUS.get();
-
-        Item meteoriteItem = Items.AIR;
-        currentMeteoriteType = RecipeRegistry.getTypeByInput(Items.AIR);
-
-        Object2IntMap<Item> map = new Object2IntOpenHashMap<>();
-
-        int XOffset = 0;
-        int ZOffset = 0;
-
-        for (ItemStack stack : getConsumedItems()) {
-            Item consumable = stack.getItem();
-
-            if (map.containsKey(consumable)) map.put(consumable, map.getInt(consumable) + 1);
-            else map.put(consumable, 1);
-
-            RecipeRegistry.MeteoriteType type = RecipeRegistry.getTypeByInput(consumable);
-
-            if (type != null && meteoriteItem == Items.AIR) {
-                meteoriteItem = consumable;
-                currentMeteoriteType = type;
-            }
+    private @Nullable MeteoriteType selection() {
+        boolean client = getWorld() != null && getWorld().isClientSide();
+        for (var stack : getConsumedItems()) {
+            var type = RecipeRegistry.getTypeByInput(stack.getItem(), client);
+            if (type != null) return type;
         }
-
-        if (currentMeteoriteType == null) {
-            setFinished();
-            return;
-        }
-        meteoriteInput = BuiltInRegistries.ITEM.getKey(meteoriteItem);
-        int itemCount = map.getInt(currentMeteoriteType.consumeitem());
-        TargetRadius = minRadius;
-        while (itemCount > 0) {
-            int cost = getCostForRadius(TargetRadius);
-            if (cost == 0 || itemCount < cost) break;
-            itemCount -= cost;
-            TargetRadius++;
-        }
-        TargetRadius = Math.min(TargetRadius, maxRadius);
-
-        ZOffset += map.getInt(BlockRegistry.BOMBEGRANTE_POD.get().asItem());
-        ZOffset -= map.getInt(BlockRegistry.FROSTAYA_POD.get().asItem());
-        XOffset += map.getInt(BlockRegistry.MENDOSTEEN_POD.get().asItem());
-        XOffset -= map.getInt(BlockRegistry.BASTION_POD.get().asItem());
-
-        checkTime = world.getHeight();
-        isCenterCheck = false;
-        CurrentRadius = 0;
-        sourceCostNeeded = 0L;
-        center = Objects.requireNonNull(getPos()).offset(XOffset, TargetRadius << 1, ZOffset);
-        brazierOwner.setChanged();
+        return RecipeRegistry.getTypeByInput(Items.AIR, client);
     }
 
-    private int getCostForRadius(int radius) {
-        if (radius < 100) return 1;
-        if (radius < 200) return 2;
-        if (radius < 250) return 4;
-        if (radius < 300) return 6;
-        if (radius < 350) return 8;
-        if (radius < 375) return 10;
-        if (radius < 400) return 14;
-        if (radius < 425) return 18;
-        if (radius < 450) return 22;
-        if (radius < 470) return 28;
-        if (radius < 490) return 36;
-        if (radius < 510) return 46;
-        return 0;
+    private int count(Item item) {
+        return itemConsumedCount(stack -> stack.is(item));
     }
 
-    @Override
-    protected void tick() {
-        if (!(getWorld() instanceof ServerLevel world)) return;
-        if (currentMeteoriteType == null) {
-            currentMeteoriteType = RecipeRegistry.getTypeByInput(BuiltInRegistries.ITEM.getValue(meteoriteInput));
-            if (currentMeteoriteType == null) {
-                setFinished();
-                return;
-            }
-        }
-
-        if (!isCenterCheck) {
-            if (riftClearance != null || world.getGameTime() % (TargetRadius / 25 + 1) == 0) {
-                if (checkTime <= 0) setFinished();
-                else getCenter(world, TargetRadius);
-                brazierOwner.setChanged();
-            }
-            return;
-        }
-
-        if (CurrentRadius >= TargetRadius) {
-            setFinished();
-            return;
-        }
-
-        long interval = (long) CurrentRadius * CurrentRadius / 500 + 1;
-        if (sourceCostNeeded == 0) {
-            if (world.getGameTime() % interval != 0) return;
-            sourceCostNeeded = Math.max(1, (long) (Number_of_blocks[CurrentRadius + 1] * currentMeteoriteType.source()));
-        }
-        BlockPos brazier = Objects.requireNonNull(getPos());
-        consumeSource(world, brazier);
-        brazierOwner.setChanged();
-        if (sourceCostNeeded != 0) return;
-
-        generateMeteoriteLayer(world, center, CurrentRadius, (double) CurrentRadius / TargetRadius);
-        CurrentRadius++;
-        if (CurrentRadius == TargetRadius) setFinished();
-        world.playSound(null, brazier, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 2.0f, 1.0f);
-        world.playSound(null, brazier, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 8.0f, 0.5f);
-    }
-
-    @Override
-    public void write(ValueOutput output) {
-        super.write(output);
-        output.store("meteorite_input", Identifier.CODEC, meteoriteInput);
-        output.store("meteorite_center", BlockPos.CODEC, center);
-        output.putInt("meteorite_target_radius", TargetRadius);
-        output.putInt("meteorite_current_radius", CurrentRadius);
-        output.putLong("meteorite_source_due", sourceCostNeeded);
-        output.putInt("meteorite_search_left", checkTime);
-        output.putBoolean("meteorite_center_found", isCenterCheck);
-        output.putLong("meteorite_destruction_left", destructionValue);
-    }
-
-    @Override
-    public void read(ValueInput input) {
-        super.read(input);
-        brazierOwner = tile;
-        meteoriteInput = input.read("meteorite_input", Identifier.CODEC).orElse(Identifier.withDefaultNamespace("air"));
-        center = input.read("meteorite_center", BlockPos.CODEC).orElse(BlockPos.ZERO);
-        TargetRadius = input.getIntOr("meteorite_target_radius", 7);
-        CurrentRadius = input.getIntOr("meteorite_current_radius", 0);
-        sourceCostNeeded = input.getLongOr("meteorite_source_due", 0L);
-        checkTime = input.getIntOr("meteorite_search_left", 0);
-        isCenterCheck = input.getBooleanOr("meteorite_center_found", false);
-        destructionValue = input.getLongOr("meteorite_destruction_left", 0L);
-    }
-
-    private void generateMeteoriteLayer(Level world, BlockPos center, int CurrentRadius, double proportion) {
-        if (world.isClientSide()) return;
-        ServerLevel serverLevel = (ServerLevel) world;
-
-        if (CurrentRadius == 0) {
-            fastSetBlock(serverLevel, center, currentMeteoriteType.meteorites()[0].defaultBlockState());
-            return;
-        }
-
-        int radiusSq = CurrentRadius * CurrentRadius;
-        int innerRadiusSq = (CurrentRadius - 1) * (CurrentRadius - 1);
-        int model = currentMeteoriteType.model();
-
-        if (model == 0) {
-            iterateSphereBlocks(center, CurrentRadius, radiusSq, innerRadiusSq,
-                    (pos) -> fastSetBlock(serverLevel, pos, getRandomMeteoriteBlock()));
-        } else if (model == 1) {
-            BlockState MeteoriteBlock = getFixedBlockForLayer(proportion);
-            iterateSphereBlocks(center, CurrentRadius, radiusSq, innerRadiusSq,
-                    (pos) -> fastSetBlock(serverLevel, pos, MeteoriteBlock));
-        } else if (model == 2) {
-            BlockState MeteoriteBlock = getRandomMeteoriteBlock();
-            iterateSphereBlocks(center, CurrentRadius, radiusSq, innerRadiusSq,
-                    (pos) -> fastSetBlock(serverLevel, pos, MeteoriteBlock));
-        } else if (model == 3) {
-            int Layer = getLayeredMeteoriteBlockA(proportion);
-            iterateSphereBlocks(center, CurrentRadius, radiusSq, innerRadiusSq,
-                    (pos) -> fastSetBlock(serverLevel, pos, getLayeredMeteoriteBlockB(Layer)));
-        } else if (model == 4) {
-            BlockState MeteoriteBlock = getLayeredMeteoriteBlockB(getLayeredMeteoriteBlockA(proportion));
-            iterateSphereBlocks(center, CurrentRadius, radiusSq, innerRadiusSq,
-                    (pos) -> fastSetBlock(serverLevel, pos, MeteoriteBlock));
-        }
-    }
-
-    private void iterateSphereBlocks(BlockPos center, int CurrentRadius, int radiusSq, int innerRadiusSq,
-                                     java.util.function.Consumer<BlockPos> blockAction) {
-        for (int x = -CurrentRadius; x <= CurrentRadius; x++) {
-            int xSq = x * x;
-
-            if (xSq > radiusSq) continue;
-
-            for (int y = -CurrentRadius; y <= CurrentRadius; y++) {
-                int ySq = y * y;
-                int xySq = xSq + ySq;
-
-                if (xySq > radiusSq) continue;
-
-                for (int z = -CurrentRadius; z <= CurrentRadius; z++) {
-                    int distanceSq = xySq + z * z;
-                    if (distanceSq <= radiusSq && distanceSq > innerRadiusSq) {
-                        BlockPos pos = center.offset(x, y, z);
-                        blockAction.accept(pos);
-                    }
-                }
-            }
-        }
-    }
-
-    private BlockState getRandomMeteoriteBlock() {
-        int totalWeight = currentMeteoriteType.totalWeight();
-        Block[] blocks = currentMeteoriteType.meteorites();
-        int[] weights = currentMeteoriteType.weights();
-
-        int randomValue = rand.nextInt(totalWeight);
-        int cumulativeWeight = 0;
-
-        for (int i = 0; i < blocks.length; i++) {
-            cumulativeWeight += weights[i];
-            if (randomValue < cumulativeWeight) return blocks[i].defaultBlockState();
-        }
-
-        return blocks[0].defaultBlockState();
-    }
-
-    private BlockState getFixedBlockForLayer(double proportion) {
-        int totalWeight = currentMeteoriteType.totalWeight();
-        Block[] blocks = currentMeteoriteType.meteorites();
-        int[] weights = currentMeteoriteType.weights();
-
-        int targetWeight = (int) (totalWeight * proportion);
-
-        int cumulativeWeight = 0;
-        for (int i = 0; i < blocks.length; i++) {
-            cumulativeWeight += weights[i];
-            if (targetWeight < cumulativeWeight) return blocks[i].defaultBlockState();
-        }
-
-        return blocks[blocks.length - 1].defaultBlockState();
-    }
-
-    private int getLayeredMeteoriteBlockA(double proportion) {
-        int[] layerData = currentMeteoriteType.layer();
-
-        int totalLayers = layerData[layerData.length - 2];
-        int layersTargetWeight = (int) (layerData[layerData.length - 1] * proportion);
-
-        int layersCumulativeWeight = 0;
-        for (int i = 0; i < totalLayers; i++) {
-            layersCumulativeWeight += layerData[totalLayers + i];
-            if (layersTargetWeight < layersCumulativeWeight) return i;
-        }
-        return totalLayers - 1;
-    }
-
-    private BlockState getLayeredMeteoriteBlockB(int layers) {
-        int[] layerData = currentMeteoriteType.layer();
-        Block[] blocks = currentMeteoriteType.meteorites();
-        int[] weights = currentMeteoriteType.weights();
-
-        int targetWeight = rand.nextInt(layerData[layerData[layerData.length - 2] * 2 + layers]);
-
-        int cumulativeWeight = 0;
-        int startingBlock = 0;
-        for (int i = 0; i < layers; i++) startingBlock += layerData[i];
-        for (int i = 0; i < layerData[layers]; i++) {
-            cumulativeWeight += weights[startingBlock + i];
-            if (targetWeight < cumulativeWeight) return blocks[startingBlock + i].defaultBlockState();
-        }
-        return blocks[startingBlock].defaultBlockState();
-    }
-
-    private void getCenter(ServerLevel world, int TargetRadius) {
-        if (MeteoriteRitualConfig.METEORITR_WAY.get()) {
-            if (riftClearance != null && !riftClearance.advance()) return;
-            if (hasNonAirBlocks(world, center, TargetRadius << 1, TargetRadius)) {
-                if (riftClearance == null) {
-                    riftClearance = SphereExplosion.explosion(center, world, TargetRadius * 3);
-                } else {
-                    setFinished();
-                }
-            } else {
-                isCenterCheck = true;
-                CurrentRadius = 0;
-                riftClearance = null;
-            }
-        } else {
-            for (int i = 0; i < (500 / TargetRadius == 0 ? 1 : 500 / TargetRadius); i++) {
-                if (checkTime == world.getHeight()) {
-                    center = center.atY(world.getMaxY() + 1);
-                    destructionValue = ((long) TargetRadius * TargetRadius * TargetRadius / 5);
-                    checkTime--;
-                }
-                destructionValue -= DestroyBlockJudgmentCenter(world, center, TargetRadius);
-                if (destructionValue > 0L) {
-                    center = center.below(1);
-                    checkTime--;
-                } else {
-                    isCenterCheck = true;
-                    CurrentRadius = 0;
-                    center = center.atY(center.getY() + (int) (TargetRadius * 0.8f));
-                    break;
-                }
-            }
-        }
-    }
-
-    private boolean hasNonAirBlocks(Level world, BlockPos center, int high, int TargetRadius) {
-        int checkRadius = (int) (TargetRadius * 1.2f);
-        int checkRadiusSq = checkRadius * checkRadius;
-
-        for (int y = -high + 1; y <= 0; y++) {
-            for (int x = -1; x <= 1; x++) {
-                for (int z = -1; z <= 1; z++) {
-                    if (!world.isEmptyBlock(center.offset(x, y, z))) {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        for (int y = -high + 1; y <= 0; y += 2) {
-            int ySq = y * y;
-            if (ySq > checkRadiusSq) continue;
-            for (int x = -checkRadius; x <= checkRadius; x += 5) {
-                int xSq = x * x;
-                if (xSq > checkRadiusSq) continue;
-                for (int z = -checkRadius; z <= checkRadius; z += 3) {
-                    if (xSq + ySq + z * z <= checkRadiusSq) {
-                        if (!world.isEmptyBlock(center.offset(x, y, z))) {
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    private int DestroyBlockJudgmentCenter(Level world, BlockPos center, int TargetRadius) {
-        if (world.isClientSide()) return 0;
-        ServerLevel serverLevel = (ServerLevel) world;
-        float hardnessSum = 0.0f;
-
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                BlockPos pos = center.offset(dx, 0, dz);
-                BlockState state = getBlockStateLikeSetBlock(serverLevel, pos);
-                if (state == null) continue;
-                if (isUnbreakableBlock(state.getBlock())) return 1000000000;
-                if (!state.isAir()) {
-                    float hardness = state.getDestroySpeed(serverLevel, pos);
-                    if (hardness > 0) hardnessSum += hardness;
-                }
-            }
-        }
-
-        int innerRad = (int) (TargetRadius * 0.5f);
-        int outerRad = (int) (TargetRadius * 0.7f);
-        int innerRadSq = innerRad * innerRad;
-        int outerRadSq = outerRad * outerRad;
-
-        for (int dx = -outerRad; dx <= outerRad; dx++) {
-            for (int dz = -outerRad; dz <= outerRad; dz++) {
-                int distSq = dx * dx + dz * dz;
-                if (distSq > outerRadSq) continue;
-                BlockPos pos = center.offset(dx, 0, dz);
-                BlockState state = getBlockStateLikeSetBlock(serverLevel, pos);
-                if (state == null) continue;
-                if (isUnbreakableBlock(state.getBlock())) return 1000000000;
-                if (distSq <= innerRadSq || serverLevel.getRandom().nextInt(100) < 70) {
-                    fastRemoveBlock(serverLevel, pos);
-                }
-            }
-        }
-
-        return (int) hardnessSum;
-    }
-
-    @Nullable
-    private BlockState getBlockStateLikeSetBlock(ServerLevel level, BlockPos pos) {
-        return level.isOutsideBuildHeight(pos.getY()) ? null : level.getBlockState(pos);
-    }
-
-    private boolean isUnbreakableBlock(Block block) {
-        return block == Blocks.BEDROCK || block == Blocks.REINFORCED_DEEPSLATE || block == Blocks.END_PORTAL_FRAME;
-    }
-
-    private void consumeSource(Level level, BlockPos brazier) {
-        while (sourceCostNeeded > 0) {
-            int amountToTake = (int) Math.min(sourceCostNeeded, 5000);
-            if (SourceUtil.takeSourceMultiple(brazier, level, 6, amountToTake) == null) {
-                if (!needsSourceNow()) setNeedsSource(true);
-                return;
-            }
-            sourceCostNeeded -= amountToTake;
-        }
-        if (needsSourceNow()) setNeedsSource(false);
-    }
-
-    static void fastSetBlock(ServerLevel level, BlockPos pos, BlockState state) {
-        if (!level.isOutsideBuildHeight(pos.getY()) && !state.isAir() && level.isEmptyBlock(pos)) {
-            level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-        }
-    }
-
-    static void fastRemoveBlock(ServerLevel level, BlockPos pos) {
-        if (level.isOutsideBuildHeight(pos.getY())) return;
-        BlockState state = level.getBlockState(pos);
-        if (!state.isAir() && !state.is(Blocks.BEDROCK) && !state.is(BlockRegistry.RITUAL_BLOCK.get())) {
-            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-        }
+    private int radius(MeteoriteType type) {
+        return Math.min(MeteoriteRitualConfig.MAX_RADIUS.get(),
+                MeteoriteRitualConfig.BASE_RADIUS.get() + count(type.consumeitem()));
     }
 
     @Override
     public boolean canConsumeItem(ItemStack stack) {
         Item item = stack.getItem();
-        Level level = getWorld();
-        return RecipeRegistry.isItemCanConsume(item, level != null && level.isClientSide());
+        boolean client = getWorld() != null && getWorld().isClientSide();
+        if (!RecipeRegistry.isItemCanConsume(item, client)) return false;
+        if (RecipeRegistry.isOffsetPod(item)) return count(item) < 32;
+        var type = selection();
+        if (type != null && type.consumeitem() == item) {
+            return radius(type) < MeteoriteRitualConfig.MAX_RADIUS.get();
+        }
+        return (type == null || type.input() == Items.AIR) && RecipeRegistry.getTypeByInput(item, client) != null;
+    }
+
+    private BlockPos destination(BlockPos marker, int radius) {
+        int x = count(BlockRegistry.MENDOSTEEN_POD.get().asItem()) - count(BlockRegistry.BASTION_POD.get().asItem());
+        int z = count(BlockRegistry.BOMBEGRANTE_POD.get().asItem()) - count(BlockRegistry.FROSTAYA_POD.get().asItem());
+        return marker.offset(x, radius + 2, z);
+    }
+
+    @Override
+    public boolean canStart(@Nullable Player player) {
+        var level = getWorld();
+        var marker = getPos();
+        var type = selection();
+        if (level == null || marker == null || type == null) return false;
+        if (level.isOutsideBuildHeight(marker.getY() + 2 * radius(type) + 2)) return false;
+        if (level instanceof ServerLevel server && !RecipeRegistry.mayPlace(server, marker,
+                destination(marker, radius(type)), player == null ? null : player.getUUID())) return false;
+        if (type.survey() == null) return true;
+
+        // A reusable record on a touching pedestal works for manual and redstone starts alike.
+        var record = type.surveyRecord();
+        if (record.isEmpty()) return false;
+        if (level instanceof ServerLevel server &&
+                server.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, type.survey())) == null) return false;
+        for (Direction side : Direction.values()) {
+            var position = marker.relative(side);
+            if (level.isLoaded(position) && level.getBlockEntity(position) instanceof ArcanePedestalTile pedestal &&
+                    ItemStack.isSameItemSameComponents(record, pedestal.getStack())) return true;
+        }
+        return false;
+    }
+
+    @Override
+    public List<String> getFormattedConsumedItems() {
+        var lines = super.getFormattedConsumedItems();
+        var type = selection();
+        if (!isRunning() && type != null && type.survey() != null) {
+            lines.add(Component.translatable("tooltip.arsmeteorites.survey", type.survey().toString()).getString());
+        }
+        return lines;
+    }
+
+    @Override
+    public void onStart(@Nullable Player player) {
+        if (!canStart(player)) return;
+        super.onStart(player);
+        if (!(getWorld() instanceof ServerLevel)) return;
+        owner = tile;
+        var type = Objects.requireNonNull(selection());
+        selector = BuiltInRegistries.ITEM.getKey(type.input());
+        survey = type.survey();
+        targetRadius = radius(type);
+        center = destination(owner.getBlockPos(), targetRadius);
+        owner.setChanged();
+    }
+
+    @Override
+    protected void tick() {
+        if (!(getWorld() instanceof ServerLevel level)) return;
+        var type = RecipeRegistry.getTypeByInput(BuiltInRegistries.ITEM.getValue(selector));
+        if (type == null || !Objects.equals(survey, type.survey()) || targetRadius < 1 ||
+                targetRadius > MeteoriteShell.MAX_RADIUS || shell < 0 || shell > targetRadius) {
+            setFinished();
+            return;
+        }
+
+        if (sourceDue < 0) sourceDue = MeteoriteShell.price(type.source(), shell);
+        if (sourceDue > 0) {
+            if (needsSourceNow() && level.getGameTime() % 10 != 0) return;
+            int draw = (int) Math.min(sourceDue, MeteoriteShell.MAX_SOURCE);
+            // A linked relay can draw from its own jars. Only the original brazier saves the job.
+            if (SourceUtil.takeSourceMultiple(tile.getBlockPos(), level, 6, draw) == null) {
+                if (!needsSourceNow()) setNeedsSource(true);
+                return;
+            }
+            if (needsSourceNow()) setNeedsSource(false);
+            sourceDue -= draw;
+            owner.setChanged();
+            if (sourceDue > 0) return;
+        }
+
+        int start = cursor;
+        boolean done = placeBatch(level, type);
+        if (cursor != start) owner.setChanged();
+        if (!done) return;
+        if (shell == targetRadius) {
+            level.playSound(null, center, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2.0f, 0.7f);
+            setFinished();
+        } else {
+            shell++;
+            cursor = 0;
+            shellBlock = -1;
+            sourceDue = -1;
+        }
+        owner.setChanged();
+    }
+
+    private boolean placeBatch(ServerLevel level, MeteoriteType type) {
+        int start = 0;
+        int length = type.meteorites().length;
+        int weight = type.totalWeight();
+        if (type.model() == 3 || type.model() == 4) {
+            int[] layers = type.layer();
+            int layer = MeteoriteShell.layer(layers, shell, targetRadius);
+            for (int i = 0; i < layer; i++) start += layers[i];
+            length = layers[layer];
+            weight = layers[2 * layers[layers.length - 2] + layer];
+        }
+        if (shell == 0) shellBlock = 0;
+        else if (shellBlock < 0 || shellBlock >= type.meteorites().length) {
+            if (type.model() == 1) {
+                int pick = (int) ((long) (shell - 1) * weight / targetRadius);
+                shellBlock = select(type.weights(), start, length, pick);
+            } else if (type.model() == 2 || type.model() == 4) {
+                shellBlock = select(type.weights(), start, length, rand.nextInt(weight));
+            }
+        }
+
+        int layerStart = start;
+        int layerLength = length;
+        int layerWeight = weight;
+        int next = MeteoriteShell.advance(shell, cursor, (x, y, z) -> {
+            var pos = center.offset(x, y, z);
+            if (!RecipeRegistry.mayPlace(level, owner.getBlockPos(), pos, playerUUID)) return true;
+            if (!level.isLoaded(pos)) return false;
+            var existing = level.getBlockState(pos);
+            if (!existing.isAir() && !canClear(level, pos, existing)) return true;
+            int choice = shellBlock >= 0 ? shellBlock :
+                    select(type.weights(), layerStart, layerLength, rand.nextInt(layerWeight));
+            Block block = type.meteorites()[choice];
+            if (block != Blocks.AIR) {
+                level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+            return true;
+        });
+        if (next < 0) return true;
+        cursor = next;
+        return false;
+    }
+
+    private static boolean canClear(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!MeteoriteRitualConfig.METEORITR_WAY.get() || state.hasBlockEntity() || state.is(BlockTags.WITHER_IMMUNE)
+                || state.getDestroySpeed(level, pos) < 0) return false;
+        return state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.BASE_STONE_NETHER) ||
+                state.is(BlockTags.DIRT) || state.is(BlockTags.SAND) || state.is(Blocks.GRAVEL) || state.is(Blocks.END_STONE);
+    }
+
+    private static int select(int[] weights, int start, int length, int pick) {
+        for (int i = start; i < start + length; i++) {
+            pick -= weights[i];
+            if (pick < 0) return i;
+        }
+        throw new IllegalStateException("Invalid meteorite palette weights");
+    }
+
+    @Override
+    public void write(ValueOutput output) {
+        super.write(output);
+        if (playerUUID != null) output.store("meteorite_initiator", UUIDUtil.CODEC, playerUUID);
+        output.store("meteorite_input", Identifier.CODEC, selector);
+        if (survey != null) output.store("meteorite_survey", Identifier.CODEC, survey);
+        output.store("meteorite_center", BlockPos.CODEC, center);
+        output.putInt("meteorite_target_radius", targetRadius);
+        output.putInt("meteorite_current_radius", shell);
+        output.putInt("meteorite_cursor", cursor);
+        output.putInt("meteorite_shell_block", shellBlock);
+        output.putLong("meteorite_source_due", sourceDue);
+    }
+
+    @Override
+    public void read(ValueInput input) {
+        super.read(input);
+        owner = tile;
+        playerUUID = input.read("meteorite_initiator", UUIDUtil.CODEC).orElse(null);
+        selector = input.read("meteorite_input", Identifier.CODEC).orElse(Identifier.withDefaultNamespace("air"));
+        survey = input.read("meteorite_survey", Identifier.CODEC).orElse(null);
+        center = input.read("meteorite_center", BlockPos.CODEC).orElse(BlockPos.ZERO);
+        targetRadius = input.getIntOr("meteorite_target_radius", 0);
+        shell = input.getIntOr("meteorite_current_radius", 0);
+        cursor = Math.max(0, input.getIntOr("meteorite_cursor", 0));
+        shellBlock = input.getIntOr("meteorite_shell_block", -1);
+        sourceDue = input.getLongOr("meteorite_source_due", -1);
     }
 
     @Override
@@ -540,7 +283,7 @@ public class ConjureMeteoritesRitual extends AbstractRitual {
 
     @Override
     public int getParticleIntensity() {
-        return 250;
+        return 10;
     }
 
     @Override

@@ -1,0 +1,156 @@
+{
+  "parent": "minecraft:block/block",
+  "gui_light": "front",
+  "textures": {
+    "frame": "minecraft:block/gold_block",
+    "mount": "minecraft:block/polished_blackstone",
+    "gem": "minecraft:block/amethyst_block",
+    "glow": "minecraft:block/sea_lantern",
+    "particle": "#gem"
+  },
+  "display": {
+    "gui": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 3, 0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "fixed": {
+      "rotation": [0, 180, 0],
+      "translation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -70, 18],
+      "translation": [1.15, 3.2, 1.13],
+      "scale": [0.68, 0.68, 0.68]
+    },
+    "thirdperson_righthand": {
+      "rotation": [0, 90, 0],
+      "translation": [0, 3, 1],
+      "scale": [0.55, 0.55, 0.55]
+    }
+  },
+  "elements": [
+    {
+      "from": [3, 3, 7],
+      "to": [13, 13, 9],
+      "rotation": {
+        "angle": 45,
+        "axis": "z",
+        "origin": [8, 8, 8]
+      },
+      "faces": {
+        "up": { "texture": "#mount" },
+        "down": { "texture": "#mount" },
+        "north": { "texture": "#mount" },
+        "south": { "texture": "#mount" },
+        "east": { "texture": "#mount" },
+        "west": { "texture": "#mount" }
+      }
+    },
+    {
+      "from": [4, 4, 6.5],
+      "to": [12, 12, 9.5],
+      "rotation": {
+        "angle": 45,
+        "axis": "z",
+        "origin": [8, 8, 8]
+      },
+      "faces": {
+        "up": { "texture": "#frame" },
+        "down": { "texture": "#frame" },
+        "north": { "texture": "#frame" },
+        "south": { "texture": "#frame" },
+        "east": { "texture": "#frame" },
+        "west": { "texture": "#frame" }
+      }
+    },
+    {
+      "from": [5, 5, 6],
+      "to": [11, 11, 10],
+      "rotation": {
+        "angle": 45,
+        "axis": "z",
+        "origin": [8, 8, 8]
+      },
+      "faces": {
+        "up": { "texture": "#gem" },
+        "down": { "texture": "#gem" },
+        "north": { "texture": "#gem" },
+        "south": { "texture": "#gem" },
+        "east": { "texture": "#gem" },
+        "west": { "texture": "#gem" }
+      }
+    },
+    {
+      "from": [7, 7, 5.5],
+      "to": [9, 9, 10.5],
+      "rotation": {
+        "angle": 45,
+        "axis": "z",
+        "origin": [8, 8, 8]
+      },
+      "faces": {
+        "up": { "texture": "#glow" },
+        "down": { "texture": "#glow" },
+        "north": { "texture": "#glow" },
+        "south": { "texture": "#glow" },
+        "east": { "texture": "#glow" },
+        "west": { "texture": "#glow" }
+      }
+    },
+    {
+      "from": [7, 1, 6.5],
+      "to": [9, 3, 9.5],
+      "faces": {
+        "up": { "texture": "#frame" },
+        "down": { "texture": "#frame" },
+        "north": { "texture": "#frame" },
+        "south": { "texture": "#frame" },
+        "east": { "texture": "#frame" },
+        "west": { "texture": "#frame" }
+      }
+    },
+    {
+      "from": [7, 13, 6.5],
+      "to": [9, 15, 9.5],
+      "faces": {
+        "up": { "texture": "#frame" },
+        "down": { "texture": "#frame" },
+        "north": { "texture": "#frame" },
+        "south": { "texture": "#frame" },
+        "east": { "texture": "#frame" },
+        "west": { "texture": "#frame" }
+      }
+    },
+    {
+      "from": [1, 7, 6.5],
+      "to": [3, 9, 9.5],
+      "faces": {
+        "up": { "texture": "#frame" },
+        "down": { "texture": "#frame" },
+        "north": { "texture": "#frame" },
+        "south": { "texture": "#frame" },
+        "east": { "texture": "#frame" },
+        "west": { "texture": "#frame" }
+      }
+    },
+    {
+      "from": [13, 7, 6.5],
+      "to": [15, 9, 9.5],
+      "faces": {
+        "up": { "texture": "#frame" },
+        "down": { "texture": "#frame" },
+        "north": { "texture": "#frame" },
+        "south": { "texture": "#frame" },
+        "east": { "texture": "#frame" },
+        "west": { "texture": "#frame" }
+      }
+    }
+  ]
+}

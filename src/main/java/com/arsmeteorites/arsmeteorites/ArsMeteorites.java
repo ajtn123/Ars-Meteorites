@@ -1,5 +1,7 @@
 package com.arsmeteorites.arsmeteorites;
 
+import com.arsmeteorites.arsmeteorites.common.ArrayControls;
+import com.arsmeteorites.arsmeteorites.common.Attunement;
 import com.arsmeteorites.arsmeteorites.common.ConjureMeteoritesRitual;
 import com.arsmeteorites.arsmeteorites.common.MeteoriteRecipeSync;
 
@@ -28,6 +30,8 @@ public class ArsMeteorites {
     public ArsMeteorites(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.COMMON, MeteoriteRitualConfig.SPEC, "arsmeteorites-ritual.toml");
 
+        Attunement.register(modEventBus);
+        ArrayControls.register(modEventBus);
         APIRegistry.registerRitual(new ConjureMeteoritesRitual());
 
         modEventBus.addListener(MeteoriteRecipeSync::register);

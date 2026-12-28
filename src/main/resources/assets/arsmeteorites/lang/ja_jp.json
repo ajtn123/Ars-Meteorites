@@ -1,17 +1,19 @@
 {
   "item.arsmeteorites.ritual_conjure_meteorites": "隕石呼出",
-  "arsmeteorites.ritual_desc.ritual_conjure_meteorites": "ワールドの内部機構から巨大な隕石を呼び出す。\nまず隕石の種類を選択するためのアイテムを使用し、次に隕石の半径を拡大するためのアイテムを使用する。\n実際に生成されたブロックの数でソースの使用量が決定する。",
+  "arsmeteorites.ritual_desc.ritual_conjure_meteorites": "コンパスで儀式用火鉢を設定します。隣接する台座に調律器を置き、必要な場合は別の台座に対応する次元データを置きます。最大の隕石に必要な空間を確保してください。各層の生成前にソースを消費します。",
+  "arsmeteorites.ritual_desc.basic": "火鉢にタブレットと隕石の種類を決めるアイテムを入れ、素手で起動します。果実で中心をずらせます。上に空間を確保し、近くにソースを用意してください。",
   "jei.category.arsmeteorites.meteorites": "隕石の召喚",
-  "jei.arsmeteorites.source_cost": "1ブロックあたりのソース:%s",
+  "jei.arsmeteorites.source_cost": "1マスあたり %s ソース",
   "emi.category.arsmeteorites.meteorites": "隕石の召喚",
   "tooltip.arsmeteorites.probability": "確率の重み：%s",
-  "tooltip.arsmeteorites.explode": "爆発に注意",
-  "tooltip.arsmeteorites.source_gem": "隕石の半径を増加させるためのアイテム",
   "tooltip.arsmeteorites.input": "隕石の種類を決定するためのアイテム",
   "tooltip.arsmeteorites.direction": "隕石の中心位置を調整するためのアイテム",
   "tooltip.arsmeteorites.model0": "隕石モデル：完全にランダムな隕石",
   "tooltip.arsmeteorites.model1": "隕石モデル：層が固定された隕石",
   "tooltip.arsmeteorites.model2": "隕石モデル：ランダムな層の隕石",
   "tooltip.arsmeteorites.model3": "隕石モデル：層分けされたランダムな隕石",
-  "tooltip.arsmeteorites.model4": "隕石モデル：層の制限が欠けられたランダムな層の隕石"
+  "tooltip.arsmeteorites.model4": "隕石モデル：層の制限が欠けられたランダムな層の隕石",
+  "tooltip.arsmeteorites.placement": "選択したサイズ内に生成されます。塞がれた場所でもソースを消費します。",
+  "item.arsmeteorites.meteorite_attunement": "隕石の調律器",
+  "item.arsmeteorites.attuned": "%sの調律器"
 }

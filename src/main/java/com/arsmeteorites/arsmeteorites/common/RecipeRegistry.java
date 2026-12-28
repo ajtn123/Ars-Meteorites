@@ -21,6 +21,7 @@ import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 import javax.annotation.Nullable;
 
@@ -32,9 +33,43 @@ public class RecipeRegistry {
 
     public record MeteoriteType(String id, Item input, double source, int model, Item consumeitem, Block[] meteorites,
                                 int[] weights, int totalWeight, int[] layer, @Nullable Identifier survey) {
+        public ItemStack focus() {
+            return production() ? Attunement.of(input) : new ItemStack(input);
+        }
+
+        // The pack converter writes a two-layer 4:1 palette with the same native host on both sides.
+        // Utility mixes such as AE2's three-layer singularity keep their own layer distribution.
+        public boolean industrial() {
+            return model == 3 && layer.length == 8 && layer[0] == meteorites.length - 1 && layer[1] == 1 &&
+                    layer[2] == 4 && layer[3] == 1 && meteorites[0] == meteorites[meteorites.length - 1];
+        }
+
+        int signature() {
+            int result = Objects.hash(id, model, source, survey, Arrays.hashCode(weights), Arrays.hashCode(layer));
+            for (var block : meteorites) result = 31 * result +
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).toString().hashCode();
+            return result;
+        }
+
         public ItemStack surveyRecord() {
             return survey == null ? ItemStack.EMPTY : surveyProvider.apply(survey);
         }
+    }
+
+    private static volatile ToIntFunction<Item> generatorTier;
+
+    public static void setFieldGenerators(ToIntFunction<Item> tier) {
+        generatorTier = Objects.requireNonNull(tier);
+    }
+
+    public static boolean production() {
+        return generatorTier != null;
+    }
+
+    static MeteoriteArray.Tier pylon(ItemStack stack) {
+        if (stack.isEmpty() || generatorTier == null) return MeteoriteArray.Tier.BASIC;
+        int tier = generatorTier.applyAsInt(stack.getItem());
+        return MeteoriteArray.Tier.values()[Math.clamp(tier, 0, MeteoriteArray.Tier.ZPM.ordinal())];
     }
 
     // The host pack knows its own record components. Missing integration must never unlock a surveyed recipe.
@@ -86,9 +121,7 @@ public class RecipeRegistry {
 
     public static boolean isItemCanConsume(Item targetItem, boolean client) {
         var recipes = client ? clientRecipes : serverRecipes;
-        return recipes.containsKey(targetItem) ||
-                recipes.values().stream().anyMatch(type -> targetItem.equals(type.consumeitem())) ||
-                isOffsetPod(targetItem);
+        return !production() && (recipes.containsKey(targetItem) || isOffsetPod(targetItem));
     }
 
     public static boolean isOffsetPod(Item targetItem) {

@@ -22,11 +22,11 @@ public class MeteoriteRitualConfig {
     private static void initConfig() {
         BUILDER.push("Meteorite Ritual Settings");
 
-        BASE_RADIUS = BUILDER.comment("\nBase radius of the meteorite sphere\n陨石球基础半径")
-                .defineInRange("baseRadius", 7, 1, 50);
+        BASE_RADIUS = BUILDER.comment("\nMinimum radius in the Very Small category\n陨石球基础半径")
+                .defineInRange("baseRadius", 4, 4, 7);
 
-        MAX_RADIUS = BUILDER.comment("\nMaximum possible radius of a meteorite ball\n陨石球最大可能半径")
-                .defineInRange("maxRadius", 30, 1, 50);
+        MAX_RADIUS = BUILDER.comment("\nMaximum radius permitted by the array\n陨石球最大可能半径")
+                .defineInRange("maxRadius", 32, 7, 32);
 
         METEORITR_WAY = BUILDER.comment("\nDark Rift can replace ordinary rock or soil inside the paid sphere. Otherwise only air is filled.")
                 .define("MeteoriteWay", false);
@@ -56,8 +56,8 @@ public class MeteoriteRitualConfig {
                                 他们分别是用于判断是那个陨石球的物品，
                                 the magic source consumption of each block,
                                 每个方块魔源消耗，
-                                Corresponding to items that expand the radius of meteorites,
-                                对应扩大陨石半径的物品，
+                                Ingredient used by the pack when crafting a reusable attunement,
+                                制作可重复使用的陨石调谐器所需的材料，
                                 the array of blocks in the meteorite,
                                 陨石中方块的数组，
                                 and the array of weights corresponding to the meteorite blocks.

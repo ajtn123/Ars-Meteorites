@@ -44,14 +44,14 @@ public class MeteoritesEmiRecipe implements EmiRecipe {
 
     @Override
     public List<EmiIngredient> getInputs() {
-        return recipe.input() != null ?
-                List.of(EmiStack.of(recipe.input())) :
+        return recipe.input() != Items.AIR ?
+                List.of(EmiStack.of(recipe.focus())) :
                 List.of(EmiStack.of(Items.AIR));
     }
 
     @Override
     public List<EmiIngredient> getCatalysts() {
-        return List.of(EmiStack.of(Ritual), EmiStack.of(recipe.consumeitem()));
+        return List.of(EmiStack.of(Ritual));
     }
 
     @Override
@@ -122,19 +122,15 @@ public class MeteoritesEmiRecipe implements EmiRecipe {
         }
 
         widgets.addSlot(EmiStack.of(BlockRegistry.RITUAL_BLOCK.asItem()), 2, backgroundHeight - 18)
-                .appendTooltip(Component.translatable("tooltip.arsmeteorites.explode")).drawBack(false);
+                .appendTooltip(Component.translatable("tooltip.arsmeteorites.placement")).drawBack(false);
 
         widgets.addSlot(EmiStack.of(Ritual), 2, backgroundHeight - 34)
                 .appendTooltip(Component.translatable("tooltip.arsmeteorites.model" + recipe.model())).drawBack(false);
 
-        if (recipe.input() != null) {
-            widgets.addSlot(EmiStack.of(recipe.input()), 2, backgroundHeight - 50)
+        if (recipe.input() != Items.AIR) {
+            widgets.addSlot(EmiStack.of(recipe.focus()), 2, backgroundHeight - 50)
                     .appendTooltip(Component.translatable("tooltip.arsmeteorites.input")).drawBack(false);
         }
-
-        widgets.addSlot(EmiStack.of(recipe.consumeitem()), 18, backgroundHeight - 34)
-                .appendTooltip(Component.translatable("tooltip.arsmeteorites.source_gem")).recipeContext(this)
-                .drawBack(false);
 
         widgets.addText(
                 Component.translatable("jei.arsmeteorites.source_cost", recipe.source()),

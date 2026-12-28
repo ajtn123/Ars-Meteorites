@@ -1,18 +1,20 @@
 {
   "item.arsmeteorites.ritual_conjure_meteorites": "陨星",
-  "arsmeteorites.ritual_desc.ritual_conjure_meteorites": "先放入用于选择陨石的物品，再按需放入扩大半径的材料。部分陨石需要将对应维度的记录置于紧邻仪式火盆的奥术基座上。记录可重复使用。每层陨石生成前需支付魔源。",
+  "arsmeteorites.ritual_desc.ritual_conjure_meteorites": "用指南针对仪式火盆右击，设置召唤阵。把调谐器放在紧邻火盆的奥术基座上。如需维度数据，另放一座基座。请为最大尺寸的陨石留出空间，每层成形前都会消耗魔源。",
+  "arsmeteorites.ritual_desc.basic": "放入仪式石板，加入用于选择陨石种类的物品，然后空手右击火盆启动。可加入果荚来移动陨石中心。请在上方留出空间，并在附近提供魔源。",
   "jei.category.arsmeteorites.meteorites": "召唤陨石",
-  "jei.arsmeteorites.source_cost": "%s 魔源每块",
+  "jei.arsmeteorites.source_cost": "每格 %s 魔源",
   "emi.category.arsmeteorites.meteorites": "召唤陨石",
   "tooltip.arsmeteorites.probability": "权重：%s",
   "tooltip.arsmeteorites.survey": "将 %s 的维度记录置于紧邻仪式火盆的奥术基座上。记录不会消耗。",
-  "tooltip.arsmeteorites.placement": "陨石底部位于火盆上方两格。请为整颗陨石留出空间。",
-  "tooltip.arsmeteorites.source_gem": "可用于提升陨石半径",
+  "tooltip.arsmeteorites.placement": "陨石不会超出所选尺寸。已被占用的位置仍然消耗魔源。",
   "tooltip.arsmeteorites.input": "可用于选择陨石",
   "tooltip.arsmeteorites.direction": "可用于调整陨石中心位置",
   "tooltip.arsmeteorites.model0": "模式：完全的随机陨石",
   "tooltip.arsmeteorites.model1": "模式：固定的层陨石",
   "tooltip.arsmeteorites.model2": "模式：随机的层陨石",
   "tooltip.arsmeteorites.model3": "模式：分层的随机陨石",
-  "tooltip.arsmeteorites.model4": "模式：分层的随机层陨石"
+  "tooltip.arsmeteorites.model4": "模式：分层的随机层陨石",
+  "item.arsmeteorites.meteorite_attunement": "陨石调谐器",
+  "item.arsmeteorites.attuned": "%s调谐器"
 }

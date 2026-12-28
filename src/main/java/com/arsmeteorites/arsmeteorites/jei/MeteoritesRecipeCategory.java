@@ -83,7 +83,8 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
     public void getTooltip(@NotNull ITooltipBuilder tooltip, RecipeRegistry.@NotNull MeteoriteType recipe,
                            @NotNull IRecipeSlotsView recipeSlotsView, double mouseX, double mouseY) {
         if (mouseX >= 2 && mouseX < 18 && mouseY >= 2 && mouseY < 18) {
-            tooltip.add(Component.translatable("tooltip.arsmeteorites.direction"));
+            tooltip.add(Component.translatable(RecipeRegistry.production() ?
+                    "arsmeteorites.array.pylons" : "tooltip.arsmeteorites.direction"));
         }
     }
 
@@ -161,21 +162,28 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
                 .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip
                         .add(Component.translatable("tooltip.arsmeteorites.placement")));
 
-        builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 2, backgroundHeight - 34)
+        builder.addSlot(RecipeIngredientRole.INPUT, 2, backgroundHeight - 34)
                 .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(ArsMeteorites.getItem(ArsMeteorites.MOD_ID, "ritual_conjure_meteorites")))
                 .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip
                         .add(Component.translatable("tooltip.arsmeteorites.model" + recipe.model())));
 
         if (recipe.input() != net.minecraft.world.item.Items.AIR) {
             builder.addSlot(RecipeIngredientRole.INPUT, 2, backgroundHeight - 50)
-                    .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(recipe.input()))
+                    .addIngredient(VanillaTypes.ITEM_STACK, recipe.focus())
                     .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip
-                            .add(Component.translatable("tooltip.arsmeteorites.input")));
+                            .add(Component.translatable(RecipeRegistry.production() ?
+                                    "arsmeteorites.array.reusable" : "tooltip.arsmeteorites.input")));
         }
 
-        builder.addSlot(RecipeIngredientRole.INPUT, 18, backgroundHeight - 34)
-                .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(recipe.consumeitem()))
-                .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip
-                        .add(Component.translatable("tooltip.arsmeteorites.source_gem")));
+        if (RecipeRegistry.production()) {
+            builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 18, backgroundHeight - 34)
+                    .addIngredient(VanillaTypes.ITEM_STACK, net.minecraft.world.item.Items.COMPASS.getDefaultInstance())
+                    .addRichTooltipCallback((view, tip) -> tip.add(Component.translatable("arsmeteorites.array.controls")));
+            if (recipe.survey() == null && recipe.input() != net.minecraft.world.item.Items.AIR) {
+                builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 132, 2)
+                        .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(BlockRegistry.ARCANE_PEDESTAL.asItem()))
+                        .addRichTooltipCallback((view, tip) -> tip.add(Component.translatable("arsmeteorites.array.reusable")));
+            }
+        }
     }
 }

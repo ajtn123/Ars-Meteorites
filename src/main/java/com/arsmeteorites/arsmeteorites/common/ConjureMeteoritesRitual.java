@@ -3,21 +3,19 @@ package com.arsmeteorites.arsmeteorites.common;
 
 import com.arsmeteorites.arsmeteorites.ArsMeteorites;
 import com.arsmeteorites.arsmeteorites.MeteoriteRitualConfig;
+import com.arsmeteorites.arsmeteorites.common.ArrayLayout.Settings;
+import com.arsmeteorites.arsmeteorites.common.MeteoriteArray.Shape;
 import com.arsmeteorites.arsmeteorites.common.RecipeRegistry.MeteoriteType;
 import com.hollingsworth.arsnouveau.api.ritual.AbstractRitual;
 import com.hollingsworth.arsnouveau.api.util.SourceUtil;
 import com.hollingsworth.arsnouveau.client.particle.ParticleColor;
-import com.hollingsworth.arsnouveau.common.block.tile.ArcanePedestalTile;
 import com.hollingsworth.arsnouveau.common.block.tile.RitualBrazierTile;
 import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -33,188 +31,191 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.WeakHashMap;
 
 public class ConjureMeteoritesRitual extends AbstractRitual {
+    private static final Map<MinecraftServer, FormationBudget> BUDGETS = new WeakHashMap<>();
     private Identifier selector = Identifier.withDefaultNamespace("air");
     private @Nullable Identifier survey;
     private BlockPos center = BlockPos.ZERO;
-    private int targetRadius;
-    private int shell;
-    private int cursor;
-    private int shellBlock = -1;
-    // -1 starts a new shell. Zero means the whole shell was paid for, even across chunk unloads.
-    private long sourceDue = -1;
     private RitualBrazierTile owner;
+    private Settings active;
+    private int retry;
+    private int drawLimit = Integer.MAX_VALUE;
+    private int signature;
+    private MeteoriteType verified;
+    MeteoriteJob job;
+    String waiting = "";
 
-    private @Nullable MeteoriteType selection() {
-        boolean client = getWorld() != null && getWorld().isClientSide();
-        for (var stack : getConsumedItems()) {
-            var type = RecipeRegistry.getTypeByInput(stack.getItem(), client);
-            if (type != null) return type;
+    // Outside the pack, direct selectors and offset fruit still work without a GT dependency.
+    Item offering() {
+        if (!RecipeRegistry.production()) {
+            boolean client = getWorld() != null && getWorld().isClientSide();
+            for (var stack : getConsumedItems()) {
+                if (RecipeRegistry.getTypeByInput(stack.getItem(), client) != null) return stack.getItem();
+            }
         }
-        return RecipeRegistry.getTypeByInput(Items.AIR, client);
+        return Items.AIR;
     }
 
     private int count(Item item) {
         return itemConsumedCount(stack -> stack.is(item));
     }
 
-    private int radius(MeteoriteType type) {
-        return Math.min(MeteoriteRitualConfig.MAX_RADIUS.get(),
-                MeteoriteRitualConfig.BASE_RADIUS.get() + count(type.consumeitem()));
-    }
-
     @Override
     public boolean canConsumeItem(ItemStack stack) {
-        Item item = stack.getItem();
-        boolean client = getWorld() != null && getWorld().isClientSide();
-        if (!RecipeRegistry.isItemCanConsume(item, client)) return false;
-        if (RecipeRegistry.isOffsetPod(item)) return count(item) < 32;
-        var type = selection();
-        if (type != null && type.consumeitem() == item) {
-            return radius(type) < MeteoriteRitualConfig.MAX_RADIUS.get();
-        }
-        return (type == null || type.input() == Items.AIR) && RecipeRegistry.getTypeByInput(item, client) != null;
+        var item = stack.getItem();
+        if (!RecipeRegistry.isItemCanConsume(item, getWorld() != null && getWorld().isClientSide())) return false;
+        return RecipeRegistry.isOffsetPod(item) ? count(item) < MeteoriteArray.REACH : offering() == Items.AIR;
     }
 
-    private BlockPos destination(BlockPos marker, int radius) {
+    Settings settings() {
+        var base = ArrayControls.settings(owner == null ? tile : owner);
+        if (RecipeRegistry.production()) return base;
         int x = count(BlockRegistry.MENDOSTEEN_POD.get().asItem()) - count(BlockRegistry.BASTION_POD.get().asItem());
         int z = count(BlockRegistry.BOMBEGRANTE_POD.get().asItem()) - count(BlockRegistry.FROSTAYA_POD.get().asItem());
-        return marker.offset(x, radius + 2, z);
+        return new Settings(base.size(), x, z, "");
     }
 
     @Override
     public boolean canStart(@Nullable Player player) {
-        var level = getWorld();
-        var marker = getPos();
-        var type = selection();
-        if (level == null || marker == null || type == null) return false;
-        if (level.isOutsideBuildHeight(marker.getY() + 2 * radius(type) + 2)) return false;
-        if (level instanceof ServerLevel server && !RecipeRegistry.mayPlace(server, marker,
-                destination(marker, radius(type)), player == null ? null : player.getUUID())) return false;
-        if (type.survey() == null) return true;
-
-        // A reusable record on a touching pedestal works for manual and redstone starts alike.
-        var record = type.surveyRecord();
-        if (record.isEmpty()) return false;
-        if (level instanceof ServerLevel server &&
-                server.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, type.survey())) == null) return false;
-        for (Direction side : Direction.values()) {
-            var position = marker.relative(side);
-            if (level.isLoaded(position) && level.getBlockEntity(position) instanceof ArcanePedestalTile pedestal &&
-                    ItemStack.isSameItemSameComponents(record, pedestal.getStack())) return true;
-        }
-        return false;
-    }
-
-    @Override
-    public List<String> getFormattedConsumedItems() {
-        var lines = super.getFormattedConsumedItems();
-        var type = selection();
-        if (!isRunning() && type != null && type.survey() != null) {
-            lines.add(Component.translatable("tooltip.arsmeteorites.survey", type.survey().toString()).getString());
-        }
-        return lines;
+        return tile != null && !isRunning() && !isDone() &&
+                ArrayLayout.inspect(tile, settings(), player == null ? null : player.getUUID(), offering()).issue().isEmpty();
     }
 
     @Override
     public void onStart(@Nullable Player player) {
-        if (!canStart(player)) return;
+        if (tile == null || isRunning() || isDone() || !(getWorld() instanceof ServerLevel)) return;
+        var settings = settings();
+        var layout = ArrayLayout.inspect(tile, settings, player == null ? null : player.getUUID(), offering());
+        var type = layout.type();
+        if (type == null || !layout.issue().isEmpty()) return;
+        int low = settings.minimum(), high = settings.maximum();
+        var size = settings.size();
+        int radius = size.radius(low, high, rand.nextInt(size.tickets(low, high)));
         super.onStart(player);
-        if (!(getWorld() instanceof ServerLevel)) return;
         owner = tile;
-        var type = Objects.requireNonNull(selection());
         selector = BuiltInRegistries.ITEM.getKey(type.input());
         survey = type.survey();
-        targetRadius = radius(type);
-        center = destination(owner.getBlockPos(), targetRadius);
-        owner.setChanged();
+        signature = type.signature();
+        verified = type;
+        center = settings.destination(owner.getBlockPos(), radius);
+        active = new Settings(size, settings.x(), settings.z(), selector.toString());
+        job = new MeteoriteJob(radius, Shape.select(rand.nextInt(100)), rand.nextLong(), type.source(), type.industrial());
+        owner.updateBlock();
+    }
+
+    void describe(net.minecraft.nbt.CompoundTag data) {
+        data.putString("focus", selector.toString());
+        data.putLong("center", center.asLong());
+        if (survey != null) data.putString("survey", survey.toString());
+    }
+
+    private void waitFor(String reason, int now) {
+        waiting = reason;
+        retry = now + 10;
     }
 
     @Override
     protected void tick() {
         if (!(getWorld() instanceof ServerLevel level)) return;
-        var type = RecipeRegistry.getTypeByInput(BuiltInRegistries.ITEM.getValue(selector));
-        if (type == null || !Objects.equals(survey, type.survey()) || targetRadius < 1 ||
-                targetRadius > MeteoriteShell.MAX_RADIUS || shell < 0 || shell > targetRadius) {
+        if (owner == null || job == null || job.done()) {
             setFinished();
             return;
         }
-
-        if (sourceDue < 0) sourceDue = MeteoriteShell.price(type.source(), shell);
-        if (sourceDue > 0) {
-            if (needsSourceNow() && level.getGameTime() % 10 != 0) return;
-            int draw = (int) Math.min(sourceDue, MeteoriteShell.MAX_SOURCE);
-            // A linked relay can draw from its own jars. Only the original brazier saves the job.
+        int now = level.getServer().getTickCount();
+        if (retry > now) return;
+        var type = RecipeRegistry.getTypeByInput(BuiltInRegistries.ITEM.getValue(selector));
+        if (type == null || job.rate != type.source() || job.industrial != type.industrial() ||
+                !Objects.equals(survey, type.survey()) ||
+                (verified != type && signature != type.signature())) {
+            waitFor("recipe", now);
+            return;
+        }
+        verified = type;
+        var tier = ArrayLayout.tier(level, owner.getBlockPos());
+        if (!tier.supports(active.size())) {
+            waitFor("tier", now);
+            return;
+        }
+        var budget = BUDGETS.computeIfAbsent(level.getServer(), key -> new FormationBudget());
+        long due = job.due();
+        var slice = budget.take(now, tier.sites, due > 0);
+        if (due > 0 ? !slice.draw() : slice.sites() == 0) return;
+        // Recheck the live equipment before each payment or placement batch, even between shell boundaries.
+        if (RecipeRegistry.production()) {
+            var layout = ArrayLayout.inspect(owner, active, playerUUID, Items.AIR, tier);
+            if (!layout.issue().isEmpty()) {
+                waitFor(layout.issue(), now);
+                return;
+            }
+        }
+        if (due > 0) {
+            int draw = (int) Math.min(due, Math.min(drawLimit, tier.source));
+            // The relay can supply Source. Only the original brazier owns and saves the cast.
             if (SourceUtil.takeSourceMultiple(tile.getBlockPos(), level, 6, draw) == null) {
+                drawLimit = Math.max(1, draw / 2);
                 if (!needsSourceNow()) setNeedsSource(true);
+                waitFor("source", now);
                 return;
             }
             if (needsSourceNow()) setNeedsSource(false);
-            sourceDue -= draw;
+            if (draw >= drawLimit) drawLimit = Math.min(tier.source, draw * 2);
+            else if (due <= draw) drawLimit = Integer.MAX_VALUE;
+            job.pay(draw);
             owner.setChanged();
-            if (sourceDue > 0) return;
+            waiting = "";
+            return;
         }
-
-        int start = cursor;
-        boolean done = placeBatch(level, type);
-        if (cursor != start) owner.setChanged();
-        if (!done) return;
-        if (shell == targetRadius) {
+        waiting = "";
+        int start = job.cursor;
+        int shell = job.shell;
+        placeBatch(level, type, slice, now);
+        if (start != job.cursor || shell != job.shell) owner.setChanged();
+        if (job.done()) {
             level.playSound(null, center, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2.0f, 0.7f);
             setFinished();
-        } else {
-            shell++;
-            cursor = 0;
-            shellBlock = -1;
-            sourceDue = -1;
+            owner.updateBlock();
         }
-        owner.setChanged();
     }
 
-    private boolean placeBatch(ServerLevel level, MeteoriteType type) {
-        int start = 0;
+    private void placeBatch(ServerLevel level, MeteoriteType type, FormationBudget.Slice slice, int now) {
+        int shell = job.shell;
+        boolean industrial = job.industrial;
+        int[] layers = type.layer();
+        int first = 0;
         int length = type.meteorites().length;
         int weight = type.totalWeight();
         if (type.model() == 3 || type.model() == 4) {
-            int[] layers = type.layer();
-            int layer = MeteoriteShell.layer(layers, shell, targetRadius);
-            for (int i = 0; i < layer; i++) start += layers[i];
+            int layer = industrial ? 0 : MeteoriteShell.layer(layers, shell, job.radius);
+            for (int i = 0; i < layer; i++) first += layers[i];
             length = layers[layer];
             weight = layers[2 * layers[layers.length - 2] + layer];
         }
-        if (shell == 0) shellBlock = 0;
-        else if (shellBlock < 0 || shellBlock >= type.meteorites().length) {
-            if (type.model() == 1) {
-                int pick = (int) ((long) (shell - 1) * weight / targetRadius);
-                shellBlock = select(type.weights(), start, length, pick);
-            } else if (type.model() == 2 || type.model() == 4) {
-                shellBlock = select(type.weights(), start, length, rand.nextInt(weight));
-            }
-        }
-
-        int layerStart = start;
-        int layerLength = length;
-        int layerWeight = weight;
-        int next = MeteoriteShell.advance(shell, cursor, (x, y, z) -> {
+        int fixed = switch (type.model()) {
+            case 1 -> shell == 0 ? 0 : select(type.weights(), first, length, (int) ((long) (shell - 1) * weight / job.radius));
+            case 2, 4 -> select(type.weights(), first, length, job.pick(-shell - 1, weight));
+            default -> -1;
+        };
+        int start = first, count = length, total = weight;
+        job.advance(slice.sites(), slice.columns(), (x, y, z) -> {
             var pos = center.offset(x, y, z);
             if (!RecipeRegistry.mayPlace(level, owner.getBlockPos(), pos, playerUUID)) return true;
-            if (!level.isLoaded(pos)) return false;
+            if (!level.isLoaded(pos)) {
+                waitFor("chunk", now);
+                return false;
+            }
             var existing = level.getBlockState(pos);
             if (!existing.isAir() && !canClear(level, pos, existing)) return true;
-            int choice = shellBlock >= 0 ? shellBlock :
-                    select(type.weights(), layerStart, layerLength, rand.nextInt(layerWeight));
+            int choice = shell == 0 || industrial && !job.oreRoll() ? 0 : fixed >= 0 ? fixed :
+                    select(type.weights(), start, count, job.pick(job.visited(), total));
             Block block = type.meteorites()[choice];
-            if (block != Blocks.AIR) {
-                level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            }
+            if (block != Blocks.AIR && level.setBlock(pos, block.defaultBlockState(),
+                    Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) job.placed++;
             return true;
         });
-        if (next < 0) return true;
-        cursor = next;
-        return false;
     }
 
     private static boolean canClear(ServerLevel level, BlockPos pos, BlockState state) {
@@ -235,30 +236,58 @@ public class ConjureMeteoritesRitual extends AbstractRitual {
     @Override
     public void write(ValueOutput output) {
         super.write(output);
+        if (job == null) return;
         if (playerUUID != null) output.store("meteorite_initiator", UUIDUtil.CODEC, playerUUID);
         output.store("meteorite_input", Identifier.CODEC, selector);
         if (survey != null) output.store("meteorite_survey", Identifier.CODEC, survey);
         output.store("meteorite_center", BlockPos.CODEC, center);
-        output.putInt("meteorite_target_radius", targetRadius);
-        output.putInt("meteorite_current_radius", shell);
-        output.putInt("meteorite_cursor", cursor);
-        output.putInt("meteorite_shell_block", shellBlock);
-        output.putLong("meteorite_source_due", sourceDue);
+        output.putInt("meteorite_signature", signature);
+        output.putInt("meteorite_radius", job.radius);
+        output.putInt("meteorite_shape", job.shape.ordinal());
+        output.putLong("meteorite_seed", job.seed);
+        output.putDouble("meteorite_rate", job.rate);
+        output.putBoolean("meteorite_industrial", job.industrial);
+        output.putInt("meteorite_shell", job.shell);
+        output.putInt("meteorite_cursor", job.cursor);
+        output.putInt("meteorite_rank", job.rank);
+        output.putInt("meteorite_placed", job.placed);
+        output.putLong("meteorite_paid", job.paid);
     }
 
     @Override
     public void read(ValueInput input) {
         super.read(input);
         owner = tile;
+        if (!isRunning()) return;
         playerUUID = input.read("meteorite_initiator", UUIDUtil.CODEC).orElse(null);
-        selector = input.read("meteorite_input", Identifier.CODEC).orElse(Identifier.withDefaultNamespace("air"));
+        selector = input.read("meteorite_input", Identifier.CODEC).orElse(null);
         survey = input.read("meteorite_survey", Identifier.CODEC).orElse(null);
-        center = input.read("meteorite_center", BlockPos.CODEC).orElse(BlockPos.ZERO);
-        targetRadius = input.getIntOr("meteorite_target_radius", 0);
-        shell = input.getIntOr("meteorite_current_radius", 0);
-        cursor = Math.max(0, input.getIntOr("meteorite_cursor", 0));
-        shellBlock = input.getIntOr("meteorite_shell_block", -1);
-        sourceDue = input.getLongOr("meteorite_source_due", -1);
+        center = input.read("meteorite_center", BlockPos.CODEC).orElse(null);
+        signature = input.getIntOr("meteorite_signature", 0);
+        int radius = input.getIntOr("meteorite_radius", 0);
+        int shape = input.getIntOr("meteorite_shape", -1);
+        double rate = input.getDoubleOr("meteorite_rate", -1);
+        if (owner == null || selector == null || center == null || radius < MeteoriteArray.MIN_RADIUS ||
+                radius > MeteoriteArray.MAX_RADIUS || shape < 0 || shape >= Shape.values().length ||
+                !Double.isFinite(rate) || rate < 0 || center.getY() != owner.getBlockPos().getY() + radius + 2 ||
+                Math.abs((long) center.getX() - owner.getBlockPos().getX()) > MeteoriteArray.REACH ||
+                Math.abs((long) center.getZ() - owner.getBlockPos().getZ()) > MeteoriteArray.REACH) {
+            setFinished();
+            return;
+        }
+        active = new Settings(MeteoriteArray.Size.forRadius(radius), center.getX() - owner.getBlockPos().getX(),
+                center.getZ() - owner.getBlockPos().getZ(), selector.toString());
+        job = new MeteoriteJob(radius, Shape.values()[shape], input.getLongOr("meteorite_seed", 0), rate,
+                input.getBooleanOr("meteorite_industrial", false));
+        job.shell = input.getIntOr("meteorite_shell", 0);
+        job.cursor = input.getIntOr("meteorite_cursor", 0);
+        job.rank = input.getIntOr("meteorite_rank", 0);
+        job.placed = input.getIntOr("meteorite_placed", 0);
+        job.paid = input.getLongOr("meteorite_paid", 0);
+        int width = 2 * radius + 1;
+        if (job.shell < 0 || job.done() || job.cursor < 0 || job.cursor >= width * width * width ||
+                job.rank < 0 || job.rank > job.body.sites(job.shell) || job.placed < 0 || job.placed > job.visited() ||
+                job.paid < 0 || job.due() < 0 || (job.cursor != 0 && job.due() != 0)) setFinished();
     }
 
     @Override
@@ -277,8 +306,13 @@ public class ConjureMeteoritesRitual extends AbstractRitual {
     }
 
     @Override
+    public String getDescriptionKey() {
+        return RecipeRegistry.production() ? super.getDescriptionKey() : "arsmeteorites.ritual_desc.basic";
+    }
+
+    @Override
     public String getLangDescription() {
-        return "arsmeteorites.ritual_desc.ritual_conjure_meteorites";
+        return getDescriptionKey();
     }
 
     @Override

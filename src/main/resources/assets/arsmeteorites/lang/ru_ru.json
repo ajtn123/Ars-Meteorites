@@ -1,17 +1,19 @@
 {
   "item.arsmeteorites.ritual_conjure_meteorites": "Ритуал: Сотворение метеоритов",
-  "arsmeteorites.ritual_desc.ritual_conjure_meteorites": "Призывает метеорит из самых недр мироздания.\nСначала принесите в жертву предметы, чтобы выбрать тип метеорита, а затем — чтобы расширить радиус его падения.\nИсточник расходуется пропорционально количеству блоков у метеорита.",
+  "arsmeteorites.ritual_desc.ritual_conjure_meteorites": "Используйте компас на жаровне. Положите настройщик на соседний пьедестал, а при необходимости на второй пьедестал положите данные измерения. Оставьте место для самого большого метеорита. Каждый слой оплачивается до создания.",
+  "arsmeteorites.ritual_desc.basic": "Вставьте табличку, добавьте предмет для выбора состава метеорита и запустите жаровню пустой рукой. Плоды смещают центр. Оставьте место над жаровней и держите Исток поблизости.",
   "jei.category.arsmeteorites.meteorites": "Сотворение метеоритов",
-  "jei.arsmeteorites.source_cost": "%s Источника за блок",
+  "jei.arsmeteorites.source_cost": "%s истока за позицию",
   "emi.category.arsmeteorites.meteorites": "Сотворение метеоритов",
   "tooltip.arsmeteorites.probability": "Вес: %s",
-  "tooltip.arsmeteorites.explode": "Остерегайтесь взрывов",
-  "tooltip.arsmeteorites.source_gem": "Можно использовать для увеличения радиуса падения",
   "tooltip.arsmeteorites.input": "Можно использовать для выбора типа метеорита",
   "tooltip.arsmeteorites.direction": "Можно использовать для настройки центра падения",
   "tooltip.arsmeteorites.model0": "Модель: Полностью случайные метеориты",
   "tooltip.arsmeteorites.model1": "Модель: Фиксированные слои",
   "tooltip.arsmeteorites.model2": "Модель: Случайные слои",
   "tooltip.arsmeteorites.model3": "Модель: Послойно-случайные метеориты",
-  "tooltip.arsmeteorites.model4": "Модель: Случайные слои с ограничением по высоте"
+  "tooltip.arsmeteorites.model4": "Модель: Случайные слои с ограничением по высоте",
+  "tooltip.arsmeteorites.placement": "Размер ограничен выбранным диапазоном. Занятые позиции тоже расходуют исток.",
+  "item.arsmeteorites.meteorite_attunement": "Настройщик метеоритов",
+  "item.arsmeteorites.attuned": "Настройка на %s"
 }

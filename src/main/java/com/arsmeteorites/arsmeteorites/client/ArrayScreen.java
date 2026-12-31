@@ -6,6 +6,7 @@ import com.arsmeteorites.arsmeteorites.common.ArrayControls.Action;
 import com.arsmeteorites.arsmeteorites.common.MeteoriteArray;
 import com.arsmeteorites.arsmeteorites.common.MeteoriteArray.Size;
 import com.arsmeteorites.arsmeteorites.common.MeteoriteArray.Tier;
+import com.arsmeteorites.arsmeteorites.common.RecipeRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -159,7 +160,8 @@ public final class ArrayScreen extends Screen {
             Component name = id == null ? label("unknown") : id.equals(Identifier.withDefaultNamespace("air")) ?
                     label("stone") : BuiltInRegistries.ITEM.getValue(id).getDefaultInstance().getHoverName();
             row(g, 32, label("focus", name), WHITE);
-            row(g, 44, text("survey").isEmpty() ? label("local") : label("survey", text("survey")), MUTED);
+            row(g, 44, text("survey").isEmpty() ? label("local") : label("survey",
+                    RecipeRegistry.surveyName(Identifier.parse(text("survey")))), MUTED);
             if (running()) drawProgress(g);
             else drawPlan(g);
             row(g, 157, label("capacity", amount(tier.source), tier.sites), GOLD);

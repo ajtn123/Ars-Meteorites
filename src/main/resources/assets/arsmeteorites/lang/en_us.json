@@ -2,14 +2,14 @@
   "item.arsmeteorites.ritual_conjure_meteorites": "Meteorites",
   "arsmeteorites.ritual_desc.ritual_conjure_meteorites": "Use a compass on the brazier to configure the array. Put an attunement on a touching Arcane Pedestal and any required Dimension Data on another. Leave room for the largest possible meteorite. Each shell draws Source before forming.",
   "jei.category.arsmeteorites.meteorites": "Conjure Meteorites",
-  "jei.arsmeteorites.source_cost": "%s Source per position",
+  "jei.arsmeteorites.source_cost": "%s source per position",
   "emi.category.arsmeteorites.meteorites": "Conjure Meteorites",
-  "tooltip.arsmeteorites.probability": "Weight:%s",
-  "tooltip.arsmeteorites.input": "Can be used to select meteorites",
-  "tooltip.arsmeteorites.direction": "Can be used to adjust the center position of the meteorite",
-  "tooltip.arsmeteorites.model0": "Model：Completely random meteorites",
-  "tooltip.arsmeteorites.model1": "Model：Fixed layer meteorite",
-  "tooltip.arsmeteorites.model2": "Model：Random layer Meteorites",
-  "tooltip.arsmeteorites.model3": "Model：Layered random meteorites",
-  "tooltip.arsmeteorites.model4": "Model：Random layer meteorites with layer restrictions"
+  "tooltip.arsmeteorites.probability": "Weight: %s",
+  "tooltip.arsmeteorites.input": "Selects the meteorite",
+  "tooltip.arsmeteorites.direction": "Shifts the center of the meteorite",
+  "tooltip.arsmeteorites.model0": "Mode: Completely random",
+  "tooltip.arsmeteorites.model1": "Mode: Fixed layers",
+  "tooltip.arsmeteorites.model2": "Mode: Random layers",
+  "tooltip.arsmeteorites.model3": "Mode: Random blocks within set zones",
+  "tooltip.arsmeteorites.model4": "Mode: Random layers within set zones"
 }

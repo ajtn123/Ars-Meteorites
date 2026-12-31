@@ -5,9 +5,11 @@ import com.arsmeteorites.arsmeteorites.MeteoriteRitualConfig;
 import com.arsmeteorites.arsmeteorites.common.recipe.builder.MeteoriteRegistryHelper;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -77,6 +79,11 @@ public class RecipeRegistry {
 
     public static void setSurveyProvider(Function<Identifier, ItemStack> provider) {
         surveyProvider = Objects.requireNonNull(provider);
+    }
+
+    /** The name of a surveyed dimension, or its ID without one. */
+    public static Component surveyName(Identifier dimension) {
+        return Component.translatableWithFallback(dimension.toLanguageKey(Level.TRANSLATION_PREFIX), dimension.toString());
     }
 
     @FunctionalInterface

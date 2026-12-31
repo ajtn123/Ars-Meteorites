@@ -146,7 +146,8 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
 
         if (recipe.survey() != null) {
             var record = recipe.surveyRecord();
-            var requirement = Component.translatable("tooltip.arsmeteorites.survey", recipe.survey().toString());
+            var requirement = Component.translatable("tooltip.arsmeteorites.survey",
+                    RecipeRegistry.surveyName(recipe.survey()));
             builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 112, 2)
                     .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(BlockRegistry.ARCANE_PEDESTAL.asItem()))
                     .addRichTooltipCallback((view, tip) -> tip.add(requirement));

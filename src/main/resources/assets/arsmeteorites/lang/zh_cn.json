@@ -1,15 +1,15 @@
 {
-  "item.arsmeteorites.ritual_conjure_meteorites": "陨星",
-  "arsmeteorites.ritual_desc.ritual_conjure_meteorites": "用指南针对仪式火盆右击，设置召唤阵。把调谐器放在紧邻火盆的奥术基座上。如需维度数据，另放一座基座。请为最大尺寸的陨石留出空间，每层成形前都会消耗魔源。",
+  "item.arsmeteorites.ritual_conjure_meteorites": "陨石",
+  "arsmeteorites.ritual_desc.ritual_conjure_meteorites": "手持指南针右击仪式火盆，设置召唤阵。把调谐器放在紧邻火盆的奥术基座上。如需维度数据，另放一座基座。请为最大尺寸的陨石留出空间，每层成形前都会消耗魔源。",
   "jei.category.arsmeteorites.meteorites": "召唤陨石",
   "jei.arsmeteorites.source_cost": "每格 %s 魔源",
   "emi.category.arsmeteorites.meteorites": "召唤陨石",
   "tooltip.arsmeteorites.probability": "权重：%s",
-  "tooltip.arsmeteorites.input": "可用于选择陨石",
-  "tooltip.arsmeteorites.direction": "可用于调整陨石中心位置",
-  "tooltip.arsmeteorites.model0": "模式：完全的随机陨石",
-  "tooltip.arsmeteorites.model1": "模式：固定的层陨石",
-  "tooltip.arsmeteorites.model2": "模式：随机的层陨石",
-  "tooltip.arsmeteorites.model3": "模式：分层的随机陨石",
-  "tooltip.arsmeteorites.model4": "模式：分层的随机层陨石"
+  "tooltip.arsmeteorites.input": "用于选择陨石",
+  "tooltip.arsmeteorites.direction": "用于调整陨石的中心位置",
+  "tooltip.arsmeteorites.model0": "模式：完全随机",
+  "tooltip.arsmeteorites.model1": "模式：固定分层",
+  "tooltip.arsmeteorites.model2": "模式：随机分层",
+  "tooltip.arsmeteorites.model3": "模式：分区内方块随机",
+  "tooltip.arsmeteorites.model4": "模式：分区内随机分层"
 }

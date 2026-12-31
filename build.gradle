@@ -95,3 +95,5 @@ tasks.named('jar', Jar) {
     // neoforge.mods.toml takes the version from here.
     manifest.attributes 'Implementation-Version': project.version
 }
+
+apply from: 'gradle/localization.gradle'

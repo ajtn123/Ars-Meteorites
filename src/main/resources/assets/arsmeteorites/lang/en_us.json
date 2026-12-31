@@ -1,6 +1,6 @@
 {
   "item.arsmeteorites.ritual_conjure_meteorites": "Meteorites",
-  "arsmeteorites.ritual_desc.ritual_conjure_meteorites": "Use a compass on the brazier to configure the array. Put an attunement on a touching Arcane Pedestal and any required Dimension Data on another. Leave room for the largest possible meteorite. Each shell draws Source before forming.",
+  "arsmeteorites.ritual_desc.ritual_conjure_meteorites": "Use a compass on the brazier to configure the array. Put an attunement on a touching Arcane Pedestal and any required Dimension Data on another. Leave room for the largest possible meteorite. Each shell draws source before forming.",
   "jei.category.arsmeteorites.meteorites": "Conjure Meteorites",
   "jei.arsmeteorites.source_cost": "%s source per position",
   "emi.category.arsmeteorites.meteorites": "Conjure Meteorites",

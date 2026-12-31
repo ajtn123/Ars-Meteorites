@@ -26,6 +26,9 @@ import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import org.jetbrains.annotations.NotNull;
 
+import java.text.NumberFormat;
+import java.util.Locale;
+
 public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.MeteoriteType> {
 
     private final IDrawable background;
@@ -69,10 +72,9 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
     @Override
     public void draw(RecipeRegistry.MeteoriteType recipe, @NotNull IRecipeSlotsView recipeSlotsView,
                      GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
-        String price = recipe.source() == (long) recipe.source() ? Long.toString((long) recipe.source()) :
-                Double.toString(recipe.source());
+        String price = NumberFormat.getNumberInstance(Locale.US).format(recipe.source());
         Component costText = Component.translatable("jei.arsmeteorites.source_cost", price);
-        guiGraphics.text(font, costText, 20, background.getHeight() - 12, 0xFFFFFFFF, false);
+        guiGraphics.text(font, costText, 20, background.getHeight() - 12, 0xFF404040, false);
 
         Identifier bigTexture = Identifier.fromNamespaceAndPath(ArsMeteorites.MOD_ID,
                 "textures/gui/direction.png");

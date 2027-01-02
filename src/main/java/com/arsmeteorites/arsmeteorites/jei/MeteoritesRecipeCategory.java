@@ -14,7 +14,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 
 import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
-import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -129,13 +128,13 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
 
                 if (meteorites[itemIndex] instanceof LiquidBlock fluidBlock) {
                     builder.addSlot(RecipeIngredientRole.OUTPUT, x, y)
-                            .addFluidStack(fluidBlock.defaultBlockState().getFluidState().getType())
+                            .add(fluidBlock.defaultBlockState().getFluidState().getType())
                             .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip.add(
                                     Component.translatable("tooltip.arsmeteorites.probability",
                                             probabilities[itemIndex])));
                 } else {
                     builder.addSlot(RecipeIngredientRole.OUTPUT, x, y)
-                            .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(meteorites[itemIndex]))
+                            .add(new ItemStack(meteorites[itemIndex]))
                             .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip.add(
                                     Component.translatable("tooltip.arsmeteorites.probability",
                                             probabilities[itemIndex])));
@@ -151,28 +150,28 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
             var requirement = Component.translatable("tooltip.arsmeteorites.survey",
                     RecipeRegistry.surveyName(recipe.survey()));
             builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 112, 2)
-                    .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(BlockRegistry.ARCANE_PEDESTAL.asItem()))
+                    .add(new ItemStack(BlockRegistry.ARCANE_PEDESTAL.asItem()))
                     .addRichTooltipCallback((view, tip) -> tip.add(requirement));
             if (!record.isEmpty()) {
                 builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 132, 2)
-                        .addIngredient(VanillaTypes.ITEM_STACK, record)
+                        .add(record)
                         .addRichTooltipCallback((view, tip) -> tip.add(requirement));
             }
         }
 
         builder.addSlot(RecipeIngredientRole.RENDER_ONLY, 2, backgroundHeight - 18)
-                .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(BlockRegistry.RITUAL_BLOCK.asItem()))
+                .add(new ItemStack(BlockRegistry.RITUAL_BLOCK.asItem()))
                 .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip
                         .add(Component.translatable("tooltip.arsmeteorites.placement")));
 
         builder.addSlot(RecipeIngredientRole.INPUT, 2, backgroundHeight - 34)
-                .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(ArsMeteorites.getItem(ArsMeteorites.MOD_ID, "ritual_conjure_meteorites")))
+                .add(new ItemStack(ArsMeteorites.getItem(ArsMeteorites.MOD_ID, "ritual_conjure_meteorites")))
                 .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip
                         .add(Component.translatable("tooltip.arsmeteorites.model" + recipe.model())));
 
         if (recipe.input() != net.minecraft.world.item.Items.AIR) {
             builder.addSlot(RecipeIngredientRole.INPUT, 2, backgroundHeight - 50)
-                    .addIngredient(VanillaTypes.ITEM_STACK, recipe.focus())
+                    .add(recipe.focus())
                     .addRichTooltipCallback((recipeSlotView, tooltip) -> tooltip
                             .add(Component.translatable(RecipeRegistry.production() ?
                                     "arsmeteorites.array.reusable" : "tooltip.arsmeteorites.input")));
@@ -180,11 +179,11 @@ public class MeteoritesRecipeCategory implements IRecipeCategory<RecipeRegistry.
 
         if (RecipeRegistry.production()) {
             builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 18, backgroundHeight - 34)
-                    .addIngredient(VanillaTypes.ITEM_STACK, net.minecraft.world.item.Items.COMPASS.getDefaultInstance())
+                    .add(net.minecraft.world.item.Items.COMPASS.getDefaultInstance())
                     .addRichTooltipCallback((view, tip) -> tip.add(Component.translatable("arsmeteorites.array.controls")));
             if (recipe.survey() == null && recipe.input() != net.minecraft.world.item.Items.AIR) {
                 builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 132, 2)
-                        .addIngredient(VanillaTypes.ITEM_STACK, new ItemStack(BlockRegistry.ARCANE_PEDESTAL.asItem()))
+                        .add(new ItemStack(BlockRegistry.ARCANE_PEDESTAL.asItem()))
                         .addRichTooltipCallback((view, tip) -> tip.add(Component.translatable("arsmeteorites.array.reusable")));
             }
         }
